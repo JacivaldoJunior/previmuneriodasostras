@@ -1069,6 +1069,12 @@
         <button class="nav-item" onclick="navTo('agendamentos')">
           <span class="icon">📅</span> Agendar Vacina
         </button>
+        <button class="nav-item" onclick="navTo('domiciliar')">
+          <span class="icon">🏠</span> Aplicação Domiciliar
+        </button>
+        <button class="nav-item" onclick="navTo('agenda-tecnica')">
+          <span class="icon">🗓️</span> Agenda da Técnica
+        </button>
         <button class="nav-item" onclick="navTo('app-mobile')">
           <span class="icon">📱</span> Painel App Mobile
           <span class="badge-count" id="nav-count-app">—</span>
@@ -1425,6 +1431,244 @@
     </div>
 
     
+    <!-- ===== PAGE: APLICAÇÃO DOMICILIAR ===== -->
+    <style id="css-domiciliar">
+      #page-domiciliar .dm-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:12px; padding:16px; }
+      #page-domiciliar .dm-field { display:flex; flex-direction:column; gap:4px; }
+      #page-domiciliar .dm-field.full { grid-column:1/-1; }
+      #page-domiciliar .dm-field > label { font-size:10.5px; font-weight:700; color:#71717a; text-transform:uppercase; letter-spacing:.3px; }
+      #page-domiciliar .dm-field input, #page-domiciliar .dm-field select, #page-domiciliar .dm-field textarea {
+        border:1px solid #e4e4e7; border-radius:6px; padding:8px 10px; font-size:12.5px; font-family:inherit; background:#fff; color:#27272a; }
+      #page-domiciliar .dm-field input[readonly] { background:#f4f4f5; color:#71717a; }
+      #page-domiciliar .dm-acoes { display:flex; gap:8px; justify-content:flex-end; grid-column:1/-1; margin-top:4px; flex-wrap:wrap; }
+      #page-domiciliar .dm-btn { border:none; border-radius:6px; padding:10px 18px; font-size:12.5px; font-weight:700; cursor:pointer; }
+      #page-domiciliar .dm-btn-primary { background:var(--orange); color:#fff; }
+      #page-domiciliar .dm-btn-ghost { background:#fff; color:#52525b; border:1px solid #e4e4e7; }
+      #page-domiciliar .dm-tag { display:inline-block; font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:20px; }
+      #page-domiciliar .dm-tag.agendado { background:#eef6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
+      #page-domiciliar .dm-tag.realizado { background:#ecfdf5; color:#047857; border:1px solid #a7f3d0; }
+      #page-domiciliar .dm-tag.cancelado { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
+      #page-domiciliar .dm-vazio { padding:28px 16px; text-align:center; color:#a1a1aa; font-size:12.5px; }
+    </style>
+    <div id="page-domiciliar" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🏠 Novo atendimento domiciliar</div>
+            <div class="card-subtitle">Selecione o paciente, a vacina e a técnica — a ficha sai pronta para impressão</div>
+          </div>
+        </div>
+        <div class="dm-grid">
+          <div class="dm-field full">
+            <label>Paciente</label>
+            <select id="dom-paciente" onchange="domPreencherPaciente()">
+              <option value="">Selecione o paciente...</option>
+            </select>
+          </div>
+          <div class="dm-field">
+            <label>Nome para a ficha</label>
+            <input id="dom-nome" placeholder="Nome do paciente">
+          </div>
+          <div class="dm-field">
+            <label>Telefone</label>
+            <input id="dom-telefone" placeholder="(22) 99999-9999">
+          </div>
+          <div class="dm-field full">
+            <label>Endereço completo do atendimento</label>
+            <input id="dom-endereco" placeholder="Rua, número, bairro, cidade e CEP">
+          </div>
+          <div class="dm-field">
+            <label>Vacina</label>
+            <select id="dom-vacina" onchange="domPreencherVacina()">
+              <option value="">Selecione a vacina...</option>
+            </select>
+          </div>
+          <div class="dm-field">
+            <label>Dose</label>
+            <input id="dom-dose" placeholder="Ex.: Dose única, 2ª dose">
+          </div>
+          <div class="dm-field">
+            <label>Lote</label>
+            <input id="dom-lote" readonly placeholder="Preenchido pela vacina">
+          </div>
+          <div class="dm-field">
+            <label>Validade</label>
+            <input id="dom-validade" readonly placeholder="Preenchido pela vacina">
+          </div>
+          <div class="dm-field">
+            <label>Valor (R$)</label>
+            <input id="dom-valor" type="number" step="0.01" min="0" placeholder="0,00">
+          </div>
+          <div class="dm-field">
+            <label>Forma de pagamento</label>
+            <select id="dom-pagamento">
+              <option value="">Selecione...</option>
+              <option value="dinheiro">Dinheiro</option>
+              <option value="pix">PIX</option>
+              <option value="cartao_credito">Cartão de Crédito</option>
+              <option value="cartao_debito">Cartão de Débito</option>
+              <option value="convenio">Convênio</option>
+              <option value="a_faturar">A faturar</option>
+            </select>
+          </div>
+          <div class="dm-field">
+            <label>Técnica responsável</label>
+            <select id="dom-tecnica"></select>
+          </div>
+          <div class="dm-field">
+            <label>Data</label>
+            <input id="dom-data" type="date">
+          </div>
+          <div class="dm-field">
+            <label>Hora</label>
+            <input id="dom-hora" type="time">
+          </div>
+          <div class="dm-field full">
+            <label>Observações para a técnica</label>
+            <textarea id="dom-obs" rows="2" placeholder="Ex.: levar caixa térmica, interfone 204, portão azul"></textarea>
+          </div>
+          <div class="dm-acoes">
+            <button class="dm-btn dm-btn-ghost" onclick="domLimpar()">Limpar</button>
+            <button class="dm-btn dm-btn-ghost" onclick="domSalvar(false)">💾 Salvar agendamento</button>
+            <button class="dm-btn dm-btn-primary" onclick="domSalvar(true)">🖨️ Salvar e imprimir ficha</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📋 Atendimentos domiciliares</div>
+            <div class="card-subtitle">Reimprima a ficha de qualquer atendimento já agendado</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="fetchDomiciliares()">🔄 Atualizar</button>
+        </div>
+        <div class="card-body" style="padding-top:0">
+          <div class="table-wrapper">
+            <table class="data-table" id="tabela-domiciliares">
+              <thead>
+                <tr>
+                  <th>Data / Hora</th>
+                  <th>Paciente</th>
+                  <th>Vacina</th>
+                  <th>Lote / Validade</th>
+                  <th>Técnica</th>
+                  <th>Pagamento</th>
+                  <th>Status</th>
+                  <th style="text-align:right">Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: AGENDA DA TÉCNICA ===== -->
+    <style id="css-agenda-tecnica">
+      #page-agenda-tecnica .ag-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; padding:16px; }
+      #page-agenda-tecnica .ag-field { display:flex; flex-direction:column; gap:4px; }
+      #page-agenda-tecnica .ag-field.full { grid-column:1/-1; }
+      #page-agenda-tecnica .ag-field > label { font-size:10.5px; font-weight:700; color:#71717a; text-transform:uppercase; letter-spacing:.3px; }
+      #page-agenda-tecnica .ag-field input, #page-agenda-tecnica .ag-field select {
+        border:1px solid #e4e4e7; border-radius:6px; padding:8px 10px; font-size:12.5px; font-family:inherit; background:#fff; }
+      #page-agenda-tecnica .ag-acoes { display:flex; gap:8px; justify-content:flex-end; grid-column:1/-1; margin-top:4px; }
+      #page-agenda-tecnica .ag-btn { border:none; border-radius:6px; padding:10px 18px; font-size:12.5px; font-weight:700; cursor:pointer; }
+      #page-agenda-tecnica .ag-btn-primary { background:var(--orange); color:#fff; }
+      #page-agenda-tecnica .ag-btn-ghost { background:#fff; color:#52525b; border:1px solid #e4e4e7; }
+      #page-agenda-tecnica .ag-tag { display:inline-block; font-size:10.5px; font-weight:700; padding:3px 8px; border-radius:20px; white-space:nowrap; }
+      #page-agenda-tecnica .ag-tag.domiciliar { background:#fff7f1; color:#8a4b12; border:1px solid #ffc999; }
+      #page-agenda-tecnica .ag-tag.expediente { background:#eef6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
+      #page-agenda-tecnica .ag-tag.compromisso { background:#f5f3ff; color:#6d28d9; border:1px solid #ddd6fe; }
+      #page-agenda-tecnica .ag-vazio { padding:28px 16px; text-align:center; color:#a1a1aa; font-size:12.5px; }
+      #page-agenda-tecnica .ag-dia { background:#fafafa; font-weight:700; color:#52525b; font-size:11.5px; }
+    </style>
+    <div id="page-agenda-tecnica" class="page">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🗓️ Agenda da técnica</div>
+            <div class="card-subtitle">Domiciliares, expediente na clínica e compromissos em uma só visão</div>
+          </div>
+        </div>
+        <div class="ag-grid">
+          <div class="ag-field">
+            <label>Técnica</label>
+            <select id="ag-tecnica"></select>
+          </div>
+          <div class="ag-field">
+            <label>Tipo</label>
+            <select id="ag-tipo">
+              <option value="domiciliar">Domiciliar</option>
+              <option value="expediente">Expediente na clínica</option>
+              <option value="compromisso">Compromisso</option>
+            </select>
+          </div>
+          <div class="ag-field">
+            <label>Data</label>
+            <input id="ag-data" type="date">
+          </div>
+          <div class="ag-field">
+            <label>Início</label>
+            <input id="ag-inicio" type="time">
+          </div>
+          <div class="ag-field">
+            <label>Fim</label>
+            <input id="ag-fim" type="time">
+          </div>
+          <div class="ag-field full">
+            <label>Título / local / paciente</label>
+            <input id="ag-titulo" placeholder="Ex.: Expediente Clinicamar Centro / Domiciliar — Maria Silva">
+          </div>
+          <div class="ag-field full">
+            <label>Observações</label>
+            <input id="ag-obs" placeholder="Opcional">
+          </div>
+          <div class="ag-acoes">
+            <button class="ag-btn ag-btn-ghost" onclick="agLimpar()">Limpar</button>
+            <button class="ag-btn ag-btn-primary" onclick="salvarAgendaTecnica()">➕ Adicionar na agenda</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📅 Compromissos do período</div>
+            <div class="card-subtitle">Inclui os atendimentos domiciliares agendados no sistema</div>
+          </div>
+          <button class="btn btn-ghost btn-sm" onclick="fetchAgendaTecnica()">🔄 Atualizar</button>
+        </div>
+        <div class="card-body" style="padding-top:0">
+          <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center">
+            <input type="date" id="ag-filtro-de" class="form-control" style="max-width:155px" onchange="fetchAgendaTecnica()">
+            <input type="date" id="ag-filtro-ate" class="form-control" style="max-width:155px" onchange="fetchAgendaTecnica()">
+            <select id="ag-filtro-tecnica" class="form-control" style="max-width:220px" onchange="fetchAgendaTecnica()">
+              <option value="">Todas as técnicas</option>
+            </select>
+            <button class="btn btn-ghost btn-sm" onclick="agFiltroSemana()">Próximos 7 dias</button>
+          </div>
+          <div class="table-wrapper">
+            <table class="data-table" id="tabela-agenda-tecnica">
+              <thead>
+                <tr>
+                  <th>Data</th>
+                  <th>Horário</th>
+                  <th>Técnica</th>
+                  <th>Tipo</th>
+                  <th>Local / Paciente</th>
+                  <th>Observações</th>
+                  <th style="text-align:right">Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ===== PAGE: PAINEL APP MOBILE ===== -->
     <style id="css-app-mobile">
       /* CSS escopado — só afeta esta página */
@@ -1456,8 +1700,40 @@
       #page-app-mobile .am-btn-danger { background:#fef2f2; color:#b91c1c; border:1px solid #fecaca; }
       #page-app-mobile .am-mini { font-size:11px; color:#71717a; }
       #page-app-mobile .am-itens { font-size:11.5px; color:#52525b; line-height:1.5; }
+
+      #page-app-mobile .am-tabs { display:flex; gap:6px; flex-wrap:wrap; background:#fff; border:1px solid #e4e4e7; border-radius:10px; padding:6px; margin-bottom:16px; }
+      #page-app-mobile .am-tabbtn { border:none; background:transparent; padding:9px 14px; border-radius:8px; font-size:12.5px; font-weight:700; color:#71717a; cursor:pointer; }
+      #page-app-mobile .am-tabbtn.active { background:var(--orange); color:#fff; }
+      #page-app-mobile .am-tab { display:none; }
+      #page-app-mobile .am-tab.active { display:block; }
+      #page-app-mobile .am-form { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:12px; padding:16px; border-top:1px solid #f4f4f5; }
+      #page-app-mobile .am-field { display:flex; flex-direction:column; gap:4px; }
+      #page-app-mobile .am-field.full { grid-column:1/-1; }
+      #page-app-mobile .am-field > label { font-size:10.5px; font-weight:700; color:#71717a; text-transform:uppercase; letter-spacing:.3px; }
+      #page-app-mobile .am-field input, #page-app-mobile .am-field select, #page-app-mobile .am-field textarea { border:1px solid #e4e4e7; border-radius:6px; padding:8px 10px; font-size:12.5px; font-family:inherit; background:#fff; color:#27272a; }
+      #page-app-mobile .am-field textarea { min-height:58px; resize:vertical; }
+      #page-app-mobile .am-checks { display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+      #page-app-mobile .am-checks label { display:flex; gap:6px; align-items:center; font-size:12.5px; font-weight:600; color:#52525b; text-transform:none; letter-spacing:0; }
+      #page-app-mobile .am-form-actions { display:flex; gap:8px; justify-content:flex-end; grid-column:1/-1; margin-top:2px; }
+      #page-app-mobile .am-btn-primary { background:var(--orange); color:#fff; border:none; border-radius:6px; padding:9px 18px; font-size:12.5px; font-weight:700; cursor:pointer; }
+      #page-app-mobile .am-btn-ghost { background:#fff; color:#52525b; border:1px solid #e4e4e7; border-radius:6px; padding:9px 16px; font-size:12.5px; font-weight:600; cursor:pointer; }
+      #page-app-mobile .am-matrix td { text-align:center; vertical-align:middle; }
+      #page-app-mobile .am-matrix td:first-child { text-align:left; }
+      #page-app-mobile .am-matrix input[type=checkbox] { width:16px; height:16px; cursor:pointer; accent-color:var(--orange); }
+      #page-app-mobile .am-subgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; }
+      #page-app-mobile .am-pontos { font-size:18px; font-weight:800; color:var(--orange); }
+      #page-app-mobile .am-hint { font-size:11.5px; color:#a1a1aa; padding:0 16px 14px; line-height:1.5; }
     </style>
     <div id="page-app-mobile" class="page">
+      <div class="am-tabs">
+        <button class="am-tabbtn active" id="am-tabbtn-visao" onclick="appTab('visao')">📊 Visão geral</button>
+        <button class="am-tabbtn" id="am-tabbtn-catalogo" onclick="appTab('catalogo')">💉 Catálogo do app</button>
+        <button class="am-tabbtn" id="am-tabbtn-publico" onclick="appTab('publico')">🎯 Público-alvo</button>
+        <button class="am-tabbtn" id="am-tabbtn-cupons" onclick="appTab('cupons')">🎟️ Médicos &amp; Cupons</button>
+        <button class="am-tabbtn" id="am-tabbtn-pontos" onclick="appTab('pontos')">⭐ Pontos</button>
+      </div>
+
+      <div class="am-tab active" id="am-tab-visao">
       <div class="am-alerta" id="app-alerta-sql"></div>
 
       <div class="am-kpis">
@@ -1561,6 +1837,298 @@
           </div>
         </div>
       </div>
+      </div><!-- /am-tab-visao -->
+
+      <!-- ============ ABA: CATÁLOGO DO APP ============ -->
+      <div class="am-tab" id="am-tab-catalogo">
+        <div class="am-alerta" id="am-alerta-catalogo"></div>
+        <div class="am-card">
+          <div class="am-card-head">
+            <div>
+              <div class="am-card-title">💉 Catálogo de vacinas do app</div>
+              <div class="am-card-sub">Tudo que o paciente lê no aplicativo é definido aqui</div>
+            </div>
+            <div>
+              <button class="btn btn-ghost btn-sm" onclick="fetchCatalogoApp()">🔄 Atualizar</button>
+              <button class="btn btn-primary btn-sm" onclick="novaVacinaApp()">+ Nova vacina</button>
+            </div>
+          </div>
+          <div class="am-body">
+            <div class="table-wrapper">
+              <table class="data-table" id="am-tabela-catalogo">
+                <thead>
+                  <tr>
+                    <th>Vacina</th>
+                    <th>Valor</th>
+                    <th>Doses</th>
+                    <th>Faixa etária</th>
+                    <th>Público</th>
+                    <th>Situação</th>
+                    <th style="text-align:right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="am-card">
+          <div class="am-card-head">
+            <div>
+              <div class="am-card-title" id="am-form-vacina-titulo">➕ Nova vacina no app</div>
+              <div class="am-card-sub">Ficha técnica completa exibida na tela de detalhe do aplicativo</div>
+            </div>
+          </div>
+          <div class="am-form" id="am-form-vacina">
+            <input type="hidden" id="av-id">
+            <div class="am-field">
+              <label>Nome da vacina</label>
+              <input id="av-nome" placeholder="Ex.: Pneumo 20">
+            </div>
+            <div class="am-field">
+              <label>Fabricante</label>
+              <input id="av-fabricante" placeholder="Ex.: Pfizer">
+            </div>
+            <div class="am-field">
+              <label>Doses necessárias</label>
+              <input id="av-doses" placeholder="Ex.: Dose única / 2 doses">
+            </div>
+            <div class="am-field">
+              <label>Faixa etária (texto)</label>
+              <input id="av-faixa" placeholder="Ex.: A partir de 18 anos">
+            </div>
+            <div class="am-field">
+              <label>Intervalo entre doses</label>
+              <input id="av-intervalo" placeholder="Ex.: 2 meses entre doses">
+            </div>
+            <div class="am-field">
+              <label>Valor (R$)</label>
+              <input id="av-valor" type="number" step="0.01" min="0" placeholder="0,00">
+            </div>
+            <div class="am-field full">
+              <label>Formas de pagamento</label>
+              <input id="av-formas" placeholder="Ex.: Pix, cartão em até 3x ou na clínica">
+            </div>
+            <div class="am-field full">
+              <label>Público-alvo (quem vê a vacina no app)</label>
+              <div class="am-checks">
+                <label><input type="checkbox" class="av-faixa" value="Infantil"> Infantil</label>
+                <label><input type="checkbox" class="av-faixa" value="Adolescente"> Adolescente</label>
+                <label><input type="checkbox" class="av-faixa" value="Adulto"> Adulto</label>
+                <label><input type="checkbox" class="av-faixa" value="Idoso"> Idoso</label>
+                <label><input type="checkbox" id="av-ativo"> Ativa no app</label>
+              </div>
+            </div>
+            <div class="am-field full">
+              <label>Descrição curta</label>
+              <textarea id="av-descricao" placeholder="Resumo que aparece no catálogo"></textarea>
+            </div>
+            <div class="am-field full">
+              <label>Necessidade de prescrição médica?</label>
+              <textarea id="av-esp-prescricao"></textarea>
+            </div>
+            <div class="am-field full">
+              <label>O que previne?</label>
+              <textarea id="av-esp-previne"></textarea>
+            </div>
+            <div class="am-field full">
+              <label>Contraindicações</label>
+              <textarea id="av-esp-contraindicacoes"></textarea>
+            </div>
+            <div class="am-field full">
+              <label>Do que é feita?</label>
+              <textarea id="av-esp-composicao"></textarea>
+            </div>
+            <div class="am-field full">
+              <label>Possíveis reações</label>
+              <textarea id="av-esp-reacoes"></textarea>
+            </div>
+            <div class="am-field full">
+              <label>Diferenças na rede pública</label>
+              <textarea id="av-esp-rede_publica"></textarea>
+            </div>
+            <div class="am-form-actions">
+              <button class="am-btn-ghost" onclick="novaVacinaApp()">Limpar</button>
+              <button class="am-btn-primary" onclick="salvarVacinaApp()">💾 Salvar vacina</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ ABA: PÚBLICO-ALVO ============ -->
+      <div class="am-tab" id="am-tab-publico">
+        <div class="am-alerta" id="am-alerta-publico"></div>
+        <div class="am-card">
+          <div class="am-card-head">
+            <div>
+              <div class="am-card-title">🎯 Quais vacinas aparecem para cada público</div>
+              <div class="am-card-sub">Marque para exibir a vacina no filtro de faixa etária do aplicativo</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="fetchCatalogoApp()">🔄 Atualizar</button>
+          </div>
+          <div class="am-body">
+            <div class="table-wrapper">
+              <table class="data-table am-matrix" id="am-tabela-publico">
+                <thead>
+                  <tr>
+                    <th>Vacina</th>
+                    <th>Infantil</th>
+                    <th>Adolescente</th>
+                    <th>Adulto</th>
+                    <th>Idoso</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="am-hint">Dica: a vacina precisa estar <b>ativa</b> e com pelo menos uma faixa marcada para aparecer no app.</div>
+        </div>
+      </div>
+
+      <!-- ============ ABA: MÉDICOS & CUPONS ============ -->
+      <div class="am-tab" id="am-tab-cupons">
+        <div class="am-alerta" id="am-alerta-cupons"></div>
+
+        <div class="am-subgrid">
+          <div class="am-card">
+            <div class="am-card-head">
+              <div>
+                <div class="am-card-title">🩺 Médicos parceiros</div>
+                <div class="am-card-sub">Quem indica pacientes ganha pontos</div>
+              </div>
+            </div>
+            <div class="am-body">
+              <div class="table-wrapper">
+                <table class="data-table" id="am-tabela-medicos">
+                  <thead><tr><th>Médico</th><th>CRM</th><th>Pontos</th><th style="text-align:right">Ações</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="am-form">
+              <input type="hidden" id="md-id">
+              <div class="am-field"><label>Nome do médico</label><input id="md-nome" placeholder="Dr(a). Nome"></div>
+              <div class="am-field"><label>CRM</label><input id="md-crm" placeholder="CRM-RJ 000000"></div>
+              <div class="am-field"><label>Especialidade</label><input id="md-especialidade" placeholder="Pediatria"></div>
+              <div class="am-field"><label>Telefone</label><input id="md-telefone" placeholder="(22) 99999-9999"></div>
+              <div class="am-field full"><label>E-mail</label><input id="md-email" placeholder="medico@email.com"></div>
+              <div class="am-form-actions">
+                <button class="am-btn-ghost" onclick="limparMedico()">Limpar</button>
+                <button class="am-btn-primary" onclick="salvarMedico()">💾 Salvar médico</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="am-card">
+            <div class="am-card-head">
+              <div>
+                <div class="am-card-title">🎟️ Cupons de indicação</div>
+                <div class="am-card-sub">Código que o paciente digita no app</div>
+              </div>
+            </div>
+            <div class="am-body">
+              <div class="table-wrapper">
+                <table class="data-table" id="am-tabela-cupons">
+                  <thead><tr><th>Código</th><th>Médico</th><th>Desconto</th><th>Pontos</th><th>Usos</th><th>Situação</th><th style="text-align:right">Ações</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="am-form">
+              <input type="hidden" id="cp-id">
+              <div class="am-field"><label>Médico</label><select id="cp-medico"></select></div>
+              <div class="am-field"><label>Código do cupom</label><input id="cp-codigo" placeholder="Ex.: DRAANA10"></div>
+              <div class="am-field"><label>Desconto (%)</label><input id="cp-desconto" type="number" min="0" max="100" step="0.5" placeholder="10"></div>
+              <div class="am-field"><label>Pontos por indicação</label><input id="cp-pontos" type="number" min="0" placeholder="100"></div>
+              <div class="am-field"><label>Validade</label><input id="cp-validade" type="date"></div>
+              <div class="am-field full"><label>Descrição</label><input id="cp-descricao" placeholder="Ex.: Indicação da Dra. Ana"></div>
+              <div class="am-form-actions">
+                <button class="am-btn-ghost" onclick="limparCupom()">Limpar</button>
+                <button class="am-btn-primary" onclick="salvarCupom()">💾 Salvar cupom</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="am-card">
+          <div class="am-card-head">
+            <div>
+              <div class="am-card-title">📋 Indicações registradas</div>
+              <div class="am-card-sub">Cada indicação confirmada credita os pontos do médico</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="fetchIndicacoes()">🔄 Atualizar</button>
+          </div>
+          <div class="am-body">
+            <div class="table-wrapper">
+              <table class="data-table" id="am-tabela-indicacoes">
+                <thead><tr><th>Data</th><th>Cupom</th><th>Médico</th><th>Paciente</th><th>Vacina</th><th>Valor</th><th>Pontos</th><th>Status</th><th style="text-align:right">Ações</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="am-form">
+            <div class="am-field"><label>Cupom</label><select id="in-cupom"></select></div>
+            <div class="am-field"><label>Paciente</label><input id="in-paciente" placeholder="Nome do paciente"></div>
+            <div class="am-field"><label>Telefone</label><input id="in-telefone" placeholder="(22) 99999-9999"></div>
+            <div class="am-field"><label>Vacina</label><select id="in-vacina"></select></div>
+            <div class="am-field"><label>Valor (R$)</label><input id="in-valor" type="number" step="0.01" min="0" placeholder="0,00"></div>
+            <div class="am-form-actions">
+              <button class="am-btn-primary" onclick="registrarIndicacao()">➕ Registrar indicação</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ ABA: PONTOS ============ -->
+      <div class="am-tab" id="am-tab-pontos">
+        <div class="am-alerta" id="am-alerta-pontos"></div>
+        <div class="am-card">
+          <div class="am-card-head">
+            <div>
+              <div class="am-card-title">⭐ Ranking de pontos</div>
+              <div class="am-card-sub">Pontos confirmados menos resgates já feitos</div>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="fetchPontos()">🔄 Atualizar</button>
+          </div>
+          <div class="am-body">
+            <div class="table-wrapper">
+              <table class="data-table" id="am-tabela-ranking">
+                <thead><tr><th>Médico</th><th>CRM</th><th>Indicações</th><th>Pontos ganhos</th><th>Resgatados</th><th>Saldo</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <div class="am-card">
+          <div class="am-card-head">
+            <div>
+              <div class="am-card-title">🎁 Resgates de pontos por vacina</div>
+              <div class="am-card-sub">O médico troca pontos por vacinas</div>
+            </div>
+          </div>
+          <div class="am-body">
+            <div class="table-wrapper">
+              <table class="data-table" id="am-tabela-resgates">
+                <thead><tr><th>Data</th><th>Médico</th><th>Pontos</th><th>Vacina</th><th>Status</th><th style="text-align:right">Ações</th></tr></thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+          <div class="am-form">
+            <div class="am-field"><label>Médico</label><select id="rs-medico"></select></div>
+            <div class="am-field"><label>Pontos a resgatar</label><input id="rs-pontos" type="number" min="0" placeholder="1000"></div>
+            <div class="am-field"><label>Vacina</label><select id="rs-vacina"></select></div>
+            <div class="am-field full"><label>Observação</label><input id="rs-obs" placeholder="Opcional"></div>
+            <div class="am-form-actions">
+              <button class="am-btn-primary" onclick="salvarResgate()">🎁 Registrar resgate</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div>
 
     <!-- ===== PAGE: ORÇAMENTOS ===== -->
@@ -3089,6 +3657,8 @@ console.log('Previmune v2805-1152 carregado');
     'planos-vacinais': { id: 'page-planos-vacinais',  title: '🗓️ Planos Vacinais' },
     'guia-vacinal':    { id: 'page-guia-vacinal',      title: '📖 Guia Vacinal — Calendário PNI' },
     'app-mobile':      { id: 'page-app-mobile',        title: '📱 Painel App Mobile' },
+    'domiciliar':      { id: 'page-domiciliar',        title: '🏠 Aplicação Domiciliar' },
+    'agenda-tecnica':  { id: 'page-agenda-tecnica',    title: '🗓️ Agenda da Técnica' },
   };
 
   function navTo(page) {
@@ -3113,6 +3683,8 @@ console.log('Previmune v2805-1152 carregado');
     if (page === 'profissionais') { fetchProfissionais(); }
     if (page === 'usuarios') { fetchUsuarios(); }
     if (page === 'app-mobile') { fetchAppMobile(); }
+    if (page === 'domiciliar') { initDomiciliar(); }
+    if (page === 'agenda-tecnica') { initAgendaTecnica(); }
     if (page === 'novo-paciente') {
       const editId = document.getElementById('paciente_edit_id').value;
       document.getElementById('form-paciente-title').textContent = editId ? 'Editar Paciente' : 'Novo Paciente';
@@ -8860,6 +9432,1012 @@ console.log('Previmune v2805-1152 carregado');
     } catch (err) {
       console.error(err);
       toast('Erro ao atualizar pedido: ' + (err.message || err), 'error');
+    }
+  }
+
+
+  // =====================================================================
+  // PAINEL APP MOBILE v2 — CATÁLOGO, PÚBLICO, CUPONS E PONTOS
+  // =====================================================================
+  const FAIXAS_APP = ['Infantil', 'Adolescente', 'Adulto', 'Idoso'];
+  const ESPEC_SECOES = [
+    ['prescricao', 'Necessidade de prescrição médica?'],
+    ['previne', 'O que previne?'],
+    ['contraindicacoes', 'Contraindicações'],
+    ['composicao', 'Do que é feita?'],
+    ['reacoes', 'Possíveis reações'],
+    ['rede_publica', 'Diferenças na rede pública'],
+  ];
+
+  let _catVacinas = [], _medicos = [], _cupons = [], _indicacoes = [], _resgates = [];
+
+  function appTab(nome) {
+    document.querySelectorAll('#page-app-mobile .am-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('#page-app-mobile .am-tabbtn').forEach(b => b.classList.remove('active'));
+    const t = document.getElementById('am-tab-' + nome);
+    const b = document.getElementById('am-tabbtn-' + nome);
+    if (t) t.classList.add('active');
+    if (b) b.classList.add('active');
+    if (nome === 'catalogo' || nome === 'publico') fetchCatalogoApp();
+    if (nome === 'cupons') { fetchMedicos(); fetchCupons(); fetchIndicacoes(); }
+    if (nome === 'pontos') { fetchPontos(); fetchResgates(); }
+  }
+
+  function amAlerta(id, html) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!html) { el.style.display = 'none'; el.innerHTML = ''; return; }
+    el.innerHTML = html;
+    el.style.display = 'block';
+  }
+
+  function amOpcoes(select, itens, valueKey, labelKey, placeholder) {
+    if (!select) return;
+    const atual = select.value;
+    select.innerHTML = `<option value="">${placeholder || 'Selecione...'}</option>` +
+      itens.map(i => `<option value="${i[valueKey]}">${esc(i[labelKey] || '')}</option>`).join('');
+    if (atual) select.value = atual;
+  }
+
+  // ---------------- CATÁLOGO ----------------
+  async function fetchCatalogoApp() {
+    if (!db) return;
+    try {
+      const { data, error } = await db.from('app_vacinas').select('*').order('ordem', { ascending: true }).order('nome');
+      if (error) throw error;
+      _catVacinas = data || [];
+      amAlerta('am-alerta-catalogo', '');
+      amAlerta('am-alerta-publico', '');
+    } catch (err) {
+      _catVacinas = [];
+      const msg = 'A tabela <code>app_vacinas</code> ainda não existe. Rode o <b>painel_app_mobile_v2.sql</b> no Supabase para liberar o catálogo.';
+      amAlerta('am-alerta-catalogo', msg);
+      amAlerta('am-alerta-publico', msg);
+    }
+    renderCatalogo();
+    renderPublico();
+    amOpcoes(document.getElementById('in-vacina'), _catVacinas, 'id', 'nome', 'Selecione a vacina...');
+    amOpcoes(document.getElementById('rs-vacina'), _catVacinas, 'nome', 'nome', 'Selecione a vacina...');
+  }
+
+  function renderCatalogo() {
+    const tb = document.querySelector('#am-tabela-catalogo tbody');
+    if (!tb) return;
+    if (!_catVacinas.length) {
+      tb.innerHTML = '<tr><td colspan="7"><div class="am-vazio">Nenhuma vacina no catálogo ainda.<br>Rode o SQL do painel ou cadastre a primeira acima.</div></td></tr>';
+      return;
+    }
+    tb.innerHTML = _catVacinas.map(v => {
+      const faixas = Array.isArray(v.faixas) ? v.faixas : [];
+      return `<tr>
+        <td><strong>${esc(v.nome)}</strong><div class="am-mini">${esc(v.fabricante || '')}</div></td>
+        <td><strong>${appMoeda(v.valor)}</strong></td>
+        <td class="am-mini">${esc(v.doses_texto || '—')}</td>
+        <td class="am-mini">${esc(v.faixa_etaria || '—')}</td>
+        <td class="am-mini">${faixas.length ? faixas.join(', ') : '—'}</td>
+        <td><span class="am-tag ${v.ativo ? 'ok' : 'cancelado'}">${v.ativo ? 'Ativa' : 'Inativa'}</span></td>
+        <td style="text-align:right;white-space:nowrap">
+          <button class="am-btn am-btn-blue" onclick="editarVacinaApp(${v.id})">✏️ Editar</button>
+          <button class="am-btn ${v.ativo ? 'am-btn-danger' : 'am-btn-ok'}" onclick="toggleAtivoVacina(${v.id}, ${!v.ativo})">${v.ativo ? 'Desativar' : 'Ativar'}</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function renderPublico() {
+    const tb = document.querySelector('#am-tabela-publico tbody');
+    if (!tb) return;
+    if (!_catVacinas.length) {
+      tb.innerHTML = '<tr><td colspan="5"><div class="am-vazio">Nenhuma vacina cadastrada.</div></td></tr>';
+      return;
+    }
+    tb.innerHTML = _catVacinas.map(v => {
+      const faixas = Array.isArray(v.faixas) ? v.faixas : [];
+      const cels = FAIXAS_APP.map(f =>
+        `<td><input type="checkbox" ${faixas.includes(f) ? 'checked' : ''} onchange="toggleFaixaApp(${v.id}, '${f}')"></td>`
+      ).join('');
+      return `<tr><td><strong>${esc(v.nome)}</strong>${v.ativo ? '' : ' <span class="am-mini">(inativa)</span>'}</td>${cels}</tr>`;
+    }).join('');
+  }
+
+  function novaVacinaApp() {
+    document.getElementById('am-form-vacina-titulo').textContent = '➕ Nova vacina no app';
+    document.getElementById('av-id').value = '';
+    ['av-nome', 'av-fabricante', 'av-doses', 'av-faixa', 'av-intervalo', 'av-valor', 'av-formas', 'av-descricao',
+     'av-esp-prescricao', 'av-esp-previne', 'av-esp-contraindicacoes', 'av-esp-composicao', 'av-esp-reacoes', 'av-esp-rede_publica']
+      .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+    document.querySelectorAll('.av-faixa').forEach(c => { c.checked = false; });
+    document.getElementById('av-ativo').checked = true;
+    document.getElementById('av-nome').focus();
+  }
+
+  function editarVacinaApp(id) {
+    const v = _catVacinas.find(x => Number(x.id) === Number(id));
+    if (!v) return;
+    const esp = v.especificacoes || {};
+    document.getElementById('am-form-vacina-titulo').textContent = '✏️ Editando: ' + v.nome;
+    document.getElementById('av-id').value = v.id;
+    document.getElementById('av-nome').value = v.nome || '';
+    document.getElementById('av-fabricante').value = v.fabricante || '';
+    document.getElementById('av-doses').value = v.doses_texto || '';
+    document.getElementById('av-faixa').value = v.faixa_etaria || '';
+    document.getElementById('av-intervalo').value = v.intervalo || '';
+    document.getElementById('av-valor').value = v.valor || '';
+    document.getElementById('av-formas').value = v.formas_pagamento || '';
+    document.getElementById('av-descricao').value = v.descricao || '';
+    ESPEC_SECOES.forEach(([k]) => {
+      const el = document.getElementById('av-esp-' + k);
+      if (el) el.value = esp[k] || '';
+    });
+    const faixas = Array.isArray(v.faixas) ? v.faixas : [];
+    document.querySelectorAll('.av-faixa').forEach(c => { c.checked = faixas.includes(c.value); });
+    document.getElementById('av-ativo').checked = !!v.ativo;
+    document.getElementById('am-form-vacina').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  async function salvarVacinaApp() {
+    if (!db) return;
+    const nome = document.getElementById('av-nome').value.trim();
+    if (!nome) { toast('Informe o nome da vacina.', 'warning'); return; }
+    const faixas = Array.from(document.querySelectorAll('.av-faixa')).filter(c => c.checked).map(c => c.value);
+    if (!faixas.length) { toast('Marque pelo menos um público-alvo.', 'warning'); return; }
+    const especificacoes = {};
+    ESPEC_SECOES.forEach(([k]) => { especificacoes[k] = document.getElementById('av-esp-' + k).value.trim(); });
+    const payload = {
+      nome,
+      fabricante: document.getElementById('av-fabricante').value.trim() || null,
+      doses_texto: document.getElementById('av-doses').value.trim() || null,
+      faixa_etaria: document.getElementById('av-faixa').value.trim() || null,
+      intervalo: document.getElementById('av-intervalo').value.trim() || null,
+      valor: Number(document.getElementById('av-valor').value) || 0,
+      formas_pagamento: document.getElementById('av-formas').value.trim() || null,
+      faixas,
+      descricao: document.getElementById('av-descricao').value.trim() || null,
+      especificacoes,
+      ativo: document.getElementById('av-ativo').checked,
+      updated_at: new Date().toISOString(),
+    };
+    const id = document.getElementById('av-id').value;
+    try {
+      const { error } = id
+        ? await db.from('app_vacinas').update(payload).match({ id: Number(id) })
+        : await db.from('app_vacinas').insert([payload]);
+      if (error) throw error;
+      toast(id ? 'Vacina atualizada!' : 'Vacina cadastrada!', 'success');
+      novaVacinaApp();
+      await fetchCatalogoApp();
+    } catch (err) {
+      console.error(err);
+      toast('Erro ao salvar vacina: ' + (err.message || err), 'error');
+    }
+  }
+
+  async function toggleFaixaApp(id, faixa) {
+    if (!db) return;
+    const v = _catVacinas.find(x => Number(x.id) === Number(id));
+    if (!v) return;
+    const atuais = Array.isArray(v.faixas) ? v.faixas.slice() : [];
+    const novas = atuais.includes(faixa) ? atuais.filter(f => f !== faixa) : [...atuais, faixa];
+    try {
+      const { error } = await db.from('app_vacinas').update({ faixas: novas, updated_at: new Date().toISOString() }).match({ id: Number(id) });
+      if (error) throw error;
+      toast('Público-alvo atualizado.', 'success');
+      await fetchCatalogoApp();
+    } catch (err) {
+      toast('Erro ao atualizar: ' + (err.message || err), 'error');
+      await fetchCatalogoApp();
+    }
+  }
+
+  async function toggleAtivoVacina(id, ativo) {
+    if (!db) return;
+    try {
+      const { error } = await db.from('app_vacinas').update({ ativo, updated_at: new Date().toISOString() }).match({ id: Number(id) });
+      if (error) throw error;
+      toast(ativo ? 'Vacina ativada no app.' : 'Vacina desativada no app.', 'success');
+      await fetchCatalogoApp();
+    } catch (err) {
+      toast('Erro ao atualizar: ' + (err.message || err), 'error');
+    }
+  }
+
+  // ---------------- MÉDICOS ----------------
+  async function fetchMedicos() {
+    if (!db) return;
+    try {
+      const { data, error } = await db.from('medicos').select('*').order('nome');
+      if (error) throw error;
+      _medicos = data || [];
+      amAlerta('am-alerta-cupons', '');
+    } catch (err) {
+      _medicos = [];
+      amAlerta('am-alerta-cupons', 'A tabela <code>medicos</code> ainda não existe. Rode o <b>painel_app_mobile_v2.sql</b> no Supabase.');
+    }
+    // garante o saldo correto: precisa dos resgates carregados
+    if (!_resgates.length) {
+      try {
+        const { data } = await db.from('resgates_pontos').select('*').order('created_at', { ascending: false }).limit(200);
+        _resgates = data || [];
+      } catch (e) {}
+    }
+    renderMedicos();
+    amOpcoes(document.getElementById('cp-medico'), _medicos, 'id', 'nome', 'Selecione o médico...');
+    amOpcoes(document.getElementById('rs-medico'), _medicos, 'id', 'nome', 'Selecione o médico...');
+  }
+
+  function pontosMedico(medicoId) {
+    const ganhos = _indicacoes
+      .filter(i => Number(i.medico_id) === Number(medicoId) && i.status === 'confirmada')
+      .reduce((s, i) => s + (Number(i.pontos) || 0), 0);
+    const gastos = _resgates
+      .filter(r => Number(r.medico_id) === Number(medicoId) && r.status !== 'cancelado')
+      .reduce((s, r) => s + (Number(r.pontos) || 0), 0);
+    return { ganhos, gastos, saldo: ganhos - gastos };
+  }
+
+  function renderMedicos() {
+    const tb = document.querySelector('#am-tabela-medicos tbody');
+    if (!tb) return;
+    if (!_medicos.length) {
+      tb.innerHTML = '<tr><td colspan="4"><div class="am-vazio">Nenhum médico cadastrado ainda.</div></td></tr>';
+      return;
+    }
+    tb.innerHTML = _medicos.map(m => {
+      const p = pontosMedico(m.id);
+      return `<tr>
+        <td><strong>${esc(m.nome)}</strong><div class="am-mini">${esc(m.especialidade || '')}</div></td>
+        <td class="am-mini">${esc(m.crm || '—')}</td>
+        <td><span class="am-pontos">${p.saldo}</span></td>
+        <td style="text-align:right"><button class="am-btn am-btn-blue" onclick="editarMedico(${m.id})">✏️ Editar</button></td>
+      </tr>`;
+    }).join('');
+  }
+
+  function limparMedico() {
+    document.getElementById('md-id').value = '';
+    ['md-nome', 'md-crm', 'md-especialidade', 'md-telefone', 'md-email'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+  }
+
+  function editarMedico(id) {
+    const m = _medicos.find(x => Number(x.id) === Number(id));
+    if (!m) return;
+    document.getElementById('md-id').value = m.id;
+    document.getElementById('md-nome').value = m.nome || '';
+    document.getElementById('md-crm').value = m.crm || '';
+    document.getElementById('md-especialidade').value = m.especialidade || '';
+    document.getElementById('md-telefone').value = m.telefone || '';
+    document.getElementById('md-email').value = m.email || '';
+  }
+
+  async function salvarMedico() {
+    if (!db) return;
+    const nome = document.getElementById('md-nome').value.trim();
+    if (!nome) { toast('Informe o nome do médico.', 'warning'); return; }
+    const payload = {
+      nome,
+      crm: document.getElementById('md-crm').value.trim() || null,
+      especialidade: document.getElementById('md-especialidade').value.trim() || null,
+      telefone: document.getElementById('md-telefone').value.trim() || null,
+      email: document.getElementById('md-email').value.trim() || null,
+    };
+    const id = document.getElementById('md-id').value;
+    try {
+      const { error } = id
+        ? await db.from('medicos').update(payload).match({ id: Number(id) })
+        : await db.from('medicos').insert([payload]);
+      if (error) throw error;
+      toast(id ? 'Médico atualizado!' : 'Médico cadastrado!', 'success');
+      limparMedico();
+      await fetchMedicos();
+      await fetchCupons();
+    } catch (err) {
+      toast('Erro ao salvar médico: ' + (err.message || err), 'error');
+    }
+  }
+
+  // ---------------- CUPONS ----------------
+  async function fetchCupons() {
+    if (!db) return;
+    try {
+      const { data, error } = await db.from('cupons_medicos').select('*').order('created_at', { ascending: false });
+      if (error) throw error;
+      _cupons = data || [];
+    } catch (err) {
+      _cupons = [];
+      amAlerta('am-alerta-cupons', 'A tabela <code>cupons_medicos</code> ainda não existe. Rode o <b>painel_app_mobile_v2.sql</b> no Supabase.');
+    }
+    renderCupons();
+    amOpcoes(document.getElementById('in-cupom'), _cupons.filter(c => c.ativo), 'id', 'codigo', 'Selecione o cupom...');
+  }
+
+  function nomeMedico(id) {
+    const m = _medicos.find(x => Number(x.id) === Number(id));
+    return m ? m.nome : '—';
+  }
+
+  function renderCupons() {
+    const tb = document.querySelector('#am-tabela-cupons tbody');
+    if (!tb) return;
+    if (!_cupons.length) {
+      tb.innerHTML = '<tr><td colspan="7"><div class="am-vazio">Nenhum cupom criado ainda.</div></td></tr>';
+      return;
+    }
+    tb.innerHTML = _cupons.map(c => `<tr>
+      <td><strong>${esc(c.codigo)}</strong><div class="am-mini">${esc(c.descricao || '')}</div></td>
+      <td class="am-mini">${esc(nomeMedico(c.medico_id))}</td>
+      <td>${Number(c.desconto_pct || 0)}%</td>
+      <td>${Number(c.pontos_por_indicacao || 0)}</td>
+      <td>${Number(c.usos || 0)}</td>
+      <td><span class="am-tag ${c.ativo ? 'ok' : 'cancelado'}">${c.ativo ? 'Ativo' : 'Inativo'}</span></td>
+      <td style="text-align:right;white-space:nowrap">
+        <button class="am-btn am-btn-blue" onclick="editarCupom(${c.id})">✏️</button>
+        <button class="am-btn ${c.ativo ? 'am-btn-danger' : 'am-btn-ok'}" onclick="toggleAtivoCupom(${c.id}, ${!c.ativo})">${c.ativo ? 'Off' : 'On'}</button>
+      </td>
+    </tr>`).join('');
+  }
+
+  function limparCupom() {
+    document.getElementById('cp-id').value = '';
+    ['cp-codigo', 'cp-desconto', 'cp-pontos', 'cp-validade', 'cp-descricao'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+  }
+
+  function editarCupom(id) {
+    const c = _cupons.find(x => Number(x.id) === Number(id));
+    if (!c) return;
+    document.getElementById('cp-id').value = c.id;
+    document.getElementById('cp-medico').value = c.medico_id || '';
+    document.getElementById('cp-codigo').value = c.codigo || '';
+    document.getElementById('cp-desconto').value = c.desconto_pct || '';
+    document.getElementById('cp-pontos').value = c.pontos_por_indicacao || '';
+    document.getElementById('cp-validade').value = c.validade || '';
+    document.getElementById('cp-descricao').value = c.descricao || '';
+  }
+
+  async function salvarCupom() {
+    if (!db) return;
+    const codigo = document.getElementById('cp-codigo').value.trim().toUpperCase();
+    if (!codigo) { toast('Informe o código do cupom.', 'warning'); return; }
+    const payload = {
+      medico_id: Number(document.getElementById('cp-medico').value) || null,
+      codigo,
+      desconto_pct: Number(document.getElementById('cp-desconto').value) || 0,
+      pontos_por_indicacao: Number(document.getElementById('cp-pontos').value) || 0,
+      validade: document.getElementById('cp-validade').value || null,
+      descricao: document.getElementById('cp-descricao').value.trim() || null,
+    };
+    const id = document.getElementById('cp-id').value;
+    try {
+      const { error } = id
+        ? await db.from('cupons_medicos').update(payload).match({ id: Number(id) })
+        : await db.from('cupons_medicos').insert([payload]);
+      if (error) throw error;
+      toast(id ? 'Cupom atualizado!' : 'Cupom criado!', 'success');
+      limparCupom();
+      await fetchCupons();
+    } catch (err) {
+      toast('Erro ao salvar cupom: ' + (err.message || err), 'error');
+    }
+  }
+
+  async function toggleAtivoCupom(id, ativo) {
+    if (!db) return;
+    try {
+      const { error } = await db.from('cupons_medicos').update({ ativo }).match({ id: Number(id) });
+      if (error) throw error;
+      await fetchCupons();
+      toast('Cupom atualizado.', 'success');
+    } catch (err) {
+      toast('Erro: ' + (err.message || err), 'error');
+    }
+  }
+
+  // ---------------- INDICAÇÕES ----------------
+  async function fetchIndicacoes() {
+    if (!db) return;
+    try {
+      const { data, error } = await db.from('indicacoes').select('*').order('created_at', { ascending: false }).limit(300);
+      if (error) throw error;
+      _indicacoes = data || [];
+    } catch (err) {
+      _indicacoes = [];
+      amAlerta('am-alerta-cupons', 'A tabela <code>indicacoes</code> ainda não existe. Rode o <b>painel_app_mobile_v2.sql</b> no Supabase.');
+    }
+    renderIndicacoes();
+    renderMedicos();
+    renderRanking();
+  }
+
+  function renderIndicacoes() {
+    const tb = document.querySelector('#am-tabela-indicacoes tbody');
+    if (!tb) return;
+    if (!_indicacoes.length) {
+      tb.innerHTML = '<tr><td colspan="9"><div class="am-vazio">Nenhuma indicação registrada ainda.</div></td></tr>';
+      return;
+    }
+    const ST = { registrada: 'Registrada', confirmada: 'Confirmada', cancelada: 'Cancelada' };
+    tb.innerHTML = _indicacoes.map(i => `<tr>
+      <td class="am-mini">${i.created_at ? new Date(i.created_at).toLocaleDateString('pt-BR') : '—'}</td>
+      <td><strong>${esc(i.codigo || '—')}</strong></td>
+      <td class="am-mini">${esc(nomeMedico(i.medico_id))}</td>
+      <td>${esc(i.paciente_nome || '—')}</td>
+      <td class="am-mini">${esc(i.vacina_nome || '—')}</td>
+      <td>${appMoeda(i.valor)}</td>
+      <td>${Number(i.pontos || 0)}</td>
+      <td><span class="am-tag ${i.status === 'confirmada' ? 'ok' : i.status === 'cancelada' ? 'cancelado' : 'pendente'}">${ST[i.status] || i.status}</span></td>
+      <td style="text-align:right;white-space:nowrap">
+        ${i.status !== 'confirmada' ? `<button class="am-btn am-btn-ok" onclick="setStatusIndicacao(${i.id},'confirmada')">✓ Confirmar</button>` : ''}
+        ${i.status !== 'cancelada' ? `<button class="am-btn am-btn-danger" onclick="setStatusIndicacao(${i.id},'cancelada')">✕</button>` : ''}
+      </td>
+    </tr>`).join('');
+  }
+
+  async function registrarIndicacao() {
+    if (!db) return;
+    const cupomId = Number(document.getElementById('in-cupom').value) || null;
+    const paciente = document.getElementById('in-paciente').value.trim();
+    if (!paciente) { toast('Informe o nome do paciente.', 'warning'); return; }
+    const cupom = _cupons.find(c => Number(c.id) === cupomId);
+    const payload = {
+      cupom_id: cupomId,
+      codigo: cupom ? cupom.codigo : null,
+      medico_id: cupom ? cupom.medico_id : null,
+      paciente_nome: paciente,
+      paciente_telefone: document.getElementById('in-telefone').value.trim() || null,
+      vacina_nome: document.getElementById('in-vacina').selectedOptions?.[0]?.text || null,
+      valor: Number(document.getElementById('in-valor').value) || 0,
+      pontos: cupom ? Number(cupom.pontos_por_indicacao || 0) : 0,
+      status: 'registrada',
+    };
+    try {
+      const { error } = await db.from('indicacoes').insert([payload]);
+      if (error) throw error;
+      if (cupomId) {
+        await db.from('cupons_medicos').update({ usos: Number(cupom?.usos || 0) + 1 }).match({ id: cupomId });
+      }
+      toast('Indicação registrada!', 'success');
+      ['in-paciente', 'in-telefone', 'in-valor'].forEach(id => { document.getElementById(id).value = ''; });
+      await fetchIndicacoes();
+      await fetchCupons();
+    } catch (err) {
+      toast('Erro ao registrar: ' + (err.message || err), 'error');
+    }
+  }
+
+  async function setStatusIndicacao(id, status) {
+    if (!db) return;
+    try {
+      const { error } = await db.from('indicacoes').update({ status }).match({ id: Number(id) });
+      if (error) throw error;
+      toast('Indicação atualizada.', 'success');
+      await fetchIndicacoes();
+    } catch (err) {
+      toast('Erro: ' + (err.message || err), 'error');
+    }
+  }
+
+  // ---------------- PONTOS E RESGATES ----------------
+  async function fetchPontos() {
+    await fetchMedicos();
+    await fetchIndicacoes();
+    await fetchResgates();
+  }
+
+  function renderRanking() {
+    const tb = document.querySelector('#am-tabela-ranking tbody');
+    if (!tb) return;
+    if (!_medicos.length) {
+      tb.innerHTML = '<tr><td colspan="6"><div class="am-vazio">Cadastre médicos para acompanhar os pontos.</div></td></tr>';
+      return;
+    }
+    const linhas = _medicos.map(m => {
+      const p = pontosMedico(m.id);
+      const indicacoes = _indicacoes.filter(i => Number(i.medico_id) === Number(m.id) && i.status === 'confirmada').length;
+      return { m, p, indicacoes };
+    }).sort((a, b) => b.p.saldo - a.p.saldo);
+    tb.innerHTML = linhas.map(({ m, p, indicacoes }) => `<tr>
+      <td><strong>${esc(m.nome)}</strong></td>
+      <td class="am-mini">${esc(m.crm || '—')}</td>
+      <td>${indicacoes}</td>
+      <td>${p.ganhos}</td>
+      <td>${p.gastos}</td>
+      <td><span class="am-pontos">${p.saldo}</span></td>
+    </tr>`).join('');
+  }
+
+  async function fetchResgates() {
+    if (!db) return;
+    try {
+      const { data, error } = await db.from('resgates_pontos').select('*').order('created_at', { ascending: false }).limit(200);
+      if (error) throw error;
+      _resgates = data || [];
+    } catch (err) {
+      _resgates = [];
+      amAlerta('am-alerta-pontos', 'A tabela <code>resgates_pontos</code> ainda não existe. Rode o <b>painel_app_mobile_v2.sql</b> no Supabase.');
+    }
+    renderResgates();
+    renderMedicos();
+    renderRanking();
+  }
+
+  function renderResgates() {
+    const tb = document.querySelector('#am-tabela-resgates tbody');
+    if (!tb) return;
+    if (!_resgates.length) {
+      tb.innerHTML = '<tr><td colspan="6"><div class="am-vazio">Nenhum resgate registrado ainda.</div></td></tr>';
+      return;
+    }
+    const ST = { pendente: 'Pendente', entregue: 'Entregue', cancelado: 'Cancelado' };
+    tb.innerHTML = _resgates.map(r => `<tr>
+      <td class="am-mini">${r.created_at ? new Date(r.created_at).toLocaleDateString('pt-BR') : '—'}</td>
+      <td>${esc(nomeMedico(r.medico_id))}</td>
+      <td><strong>${Number(r.pontos || 0)}</strong></td>
+      <td class="am-mini">${esc(r.vacina_nome || '—')}</td>
+      <td><span class="am-tag ${r.status === 'entregue' ? 'ok' : r.status === 'cancelado' ? 'cancelado' : 'pendente'}">${ST[r.status] || r.status}</span></td>
+      <td style="text-align:right;white-space:nowrap">
+        ${r.status === 'pendente' ? `<button class="am-btn am-btn-ok" onclick="setStatusResgate(${r.id},'entregue')">✓ Entregue</button>` : ''}
+        ${r.status !== 'cancelado' ? `<button class="am-btn am-btn-danger" onclick="setStatusResgate(${r.id},'cancelado')">✕</button>` : ''}
+      </td>
+    </tr>`).join('');
+  }
+
+  async function salvarResgate() {
+    if (!db) return;
+    const medicoId = Number(document.getElementById('rs-medico').value) || null;
+    const pontos = Number(document.getElementById('rs-pontos').value) || 0;
+    if (!medicoId) { toast('Selecione o médico.', 'warning'); return; }
+    if (pontos <= 0) { toast('Informe os pontos a resgatar.', 'warning'); return; }
+    const saldo = pontosMedico(medicoId).saldo;
+    if (pontos > saldo) { toast('Saldo insuficiente: o médico tem ' + saldo + ' pontos.', 'warning'); return; }
+    const payload = {
+      medico_id: medicoId,
+      pontos,
+      vacina_nome: document.getElementById('rs-vacina').selectedOptions?.[0]?.text || null,
+      obs: document.getElementById('rs-obs').value.trim() || null,
+      status: 'pendente',
+    };
+    try {
+      const { error } = await db.from('resgates_pontos').insert([payload]);
+      if (error) throw error;
+      toast('Resgate registrado!', 'success');
+      document.getElementById('rs-pontos').value = '';
+      document.getElementById('rs-obs').value = '';
+      await fetchResgates();
+    } catch (err) {
+      toast('Erro ao registrar resgate: ' + (err.message || err), 'error');
+    }
+  }
+
+  async function setStatusResgate(id, status) {
+    if (!db) return;
+    try {
+      const { error } = await db.from('resgates_pontos').update({ status }).match({ id: Number(id) });
+      if (error) throw error;
+      toast('Resgate atualizado.', 'success');
+      await fetchResgates();
+    } catch (err) {
+      toast('Erro: ' + (err.message || err), 'error');
+    }
+  }
+
+
+  // =====================================================================
+  // APLICAÇÃO DOMICILIAR
+  // =====================================================================
+  let _domiciliares = [];
+
+  function domOpt(sel, itens, valor, texto, placeholder) {
+    if (!sel) return;
+    const atual = sel.value;
+    sel.innerHTML = `<option value="">${placeholder}</option>` +
+      itens.map(i => `<option value="${i[valor]}">${esc(i[texto] || '')}</option>`).join('');
+    if (atual) sel.value = atual;
+  }
+
+  async function initDomiciliar() {
+    if (!vacinas.length) { try { await fetchVacinas(); } catch (e) {} }
+    if (!profissionais.length) { try { await fetchProfissionais(); } catch (e) {} }
+    if (!pacientes.length) { try { await fetchPacientes(); } catch (e) {} }
+
+    domOpt(document.getElementById('dom-paciente'), pacientes, 'id', 'nome', 'Selecione o paciente...');
+    domOpt(document.getElementById('dom-vacina'), vacinas, 'id', 'nome', 'Selecione a vacina...');
+    domOpt(document.getElementById('dom-tecnica'),
+      profissionais.filter(p => p.status !== 'Inativo'), 'id', 'nome', 'Selecione a técnica...');
+
+    const dt = document.getElementById('dom-data');
+    if (dt && !dt.value) dt.value = new Date().toISOString().slice(0, 10);
+
+    await fetchDomiciliares();
+  }
+
+  function domPreencherPaciente() {
+    const id = Number(document.getElementById('dom-paciente').value);
+    const p = pacientes.find(x => Number(x.id) === id);
+    if (!p) return;
+    document.getElementById('dom-nome').value = p.nome || '';
+    document.getElementById('dom-telefone').value = p.telefone || '';
+    document.getElementById('dom-endereco').value = p.endereco || '';
+  }
+
+  function domPreencherVacina() {
+    const id = Number(document.getElementById('dom-vacina').value);
+    const v = vacinas.find(x => Number(x.id) === id);
+    if (!v) return;
+    document.getElementById('dom-lote').value = v.lote || '';
+    document.getElementById('dom-validade').value = v.validade || '';
+    document.getElementById('dom-valor').value = v.preco || '';
+  }
+
+  function domLimpar() {
+    ['dom-paciente', 'dom-nome', 'dom-telefone', 'dom-endereco', 'dom-vacina', 'dom-dose',
+     'dom-lote', 'dom-validade', 'dom-valor', 'dom-pagamento', 'dom-tecnica', 'dom-hora', 'dom-obs']
+      .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  }
+
+  async function domSalvar(imprimir) {
+    if (!db) return;
+    const pacienteId = document.getElementById('dom-paciente').value;
+    const nome = document.getElementById('dom-nome').value.trim();
+    const endereco = document.getElementById('dom-endereco').value.trim();
+    const vacinaId = document.getElementById('dom-vacina').value;
+    const data = document.getElementById('dom-data').value;
+    const hora = document.getElementById('dom-hora').value;
+
+    if (!nome) { toast('Selecione o paciente ou informe o nome.', 'warning'); return; }
+    if (!endereco) { toast('Informe o endereço do atendimento.', 'warning'); return; }
+    if (!vacinaId) { toast('Selecione a vacina.', 'warning'); return; }
+    if (!data) { toast('Informe a data do atendimento.', 'warning'); return; }
+
+    const v = vacinas.find(x => Number(x.id) === Number(vacinaId)) || {};
+    const tecId = document.getElementById('dom-tecnica').value;
+    const tec = profissionais.find(x => Number(x.id) === Number(tecId));
+
+    const payload = {
+      nome_completo: nome,
+      cpf: '',
+      data_agendamento: data,
+      hora_agendamento: hora || null,
+      endereco,
+      vacina_id: Number(vacinaId),
+      vacina_nome: v.nome || null,
+      lote: document.getElementById('dom-lote').value || null,
+      validade_display: document.getElementById('dom-validade').value || null,
+      dose: document.getElementById('dom-dose').value.trim() || null,
+      local_aplicacao: 'Domiciliar',
+      aplicador: tec ? tec.nome : null,
+      forma_pagamento: document.getElementById('dom-pagamento').value || null,
+      valor: Number(document.getElementById('dom-valor').value) || 0,
+      status: 'agendado',
+      obs: document.getElementById('dom-obs').value.trim() || null,
+      origem: 'sistema',
+      tipo_atendimento: 'domiciliar',
+      tecnica_id: tec ? Number(tec.id) : null,
+      tecnica_nome: tec ? tec.nome : null,
+    };
+
+    try {
+      const { data: inserido, error } = await db.from('agendamentos').insert([payload]).select().single();
+      if (error) throw error;
+      toast('Atendimento domiciliar agendado!', 'success');
+      if (imprimir) domImprimirFicha(inserido || payload);
+      domLimpar();
+      await fetchDomiciliares();
+    } catch (err) {
+      console.error(err);
+      const msg = String(err.message || err);
+      toast('Erro ao salvar: ' + msg, 'error');
+    }
+  }
+
+  async function fetchDomiciliares() {
+    if (!db) return;
+    try {
+      const { data, error } = await db.from('agendamentos')
+        .select('*').eq('tipo_atendimento', 'domiciliar')
+        .order('data_agendamento', { ascending: false }).limit(200);
+      if (error) throw error;
+      _domiciliares = data || [];
+    } catch (err) {
+      _domiciliares = [];
+      console.warn('domiciliares:', err.message);
+    }
+    renderDomiciliares();
+  }
+
+  function renderDomiciliares() {
+    const tb = document.querySelector('#tabela-domiciliares tbody');
+    if (!tb) return;
+    if (!_domiciliares.length) {
+      tb.innerHTML = '<tr><td colspan="8"><div class="dm-vazio">Nenhum atendimento domiciliar agendado ainda.</div></td></tr>';
+      return;
+    }
+    tb.innerHTML = _domiciliares.map(a => {
+      const st = a.status || 'agendado';
+      return `<tr>
+        <td><strong>${appDataBR(a.data_agendamento)}</strong><div class="am-mini">${esc(a.hora_agendamento || '—')}</div></td>
+        <td>${esc(a.nome_completo || '—')}<div class="am-mini">${esc(a.telefone || a.endereco || '')}</div></td>
+        <td>${esc(a.vacina_nome || '—')}<div class="am-mini">${esc(a.dose || '')}</div></td>
+        <td class="am-mini">${esc(a.lote || '—')} / ${esc(a.validade_display || '—')}</td>
+        <td class="am-mini">${esc(a.tecnica_nome || a.aplicador || '—')}</td>
+        <td class="am-mini">${esc(a.forma_pagamento || '—')}</td>
+        <td><span class="dm-tag ${st}">${st === 'realizado' ? 'Realizado' : st === 'cancelado' ? 'Cancelado' : 'Agendado'}</span></td>
+        <td style="text-align:right;white-space:nowrap">
+          <button class="am-btn am-btn-blue" onclick="domReimprimir(${a.id})">🖨️ Ficha</button>
+          <button class="am-btn am-btn-danger" onclick="domExcluir(${a.id})">✕</button>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function domReimprimir(id) {
+    const a = _domiciliares.find(x => Number(x.id) === Number(id));
+    if (a) domImprimirFicha(a);
+  }
+
+  async function domExcluir(id) {
+    if (!await confirm('Excluir este atendimento domiciliar?')) return;
+    try {
+      const { error } = await db.from('agendamentos').delete().match({ id });
+      if (error) throw error;
+      toast('Atendimento excluído.', 'success');
+      await fetchDomiciliares();
+    } catch (err) {
+      toast('Erro ao excluir: ' + (err.message || err), 'error');
+    }
+  }
+
+  function domImprimirFicha(a) {
+    const PAG = {
+      dinheiro: 'Dinheiro', pix: 'PIX', cartao_credito: 'Cartão de Crédito',
+      cartao_debito: 'Cartão de Débito', convenio: 'Convênio', a_faturar: 'A faturar',
+    };
+    const dataBR = a.data_agendamento ? appDataBR(a.data_agendamento) : '—';
+    const valor = appMoeda(a.valor);
+    const conteudo = `
+      <div class="ficha">
+        <div class="topo">
+          <div>
+            <div class="marca">PREVIMUNE</div>
+            <div class="sub">Clínica de Vacinas — Rio das Ostras</div>
+          </div>
+          <div class="tipo">FICHA DE ATENDIMENTO DOMICILIAR</div>
+        </div>
+
+        <h2>Paciente</h2>
+        <table class="dados">
+          <tr><td class="rot">Nome</td><td>${esc(a.nome_completo || '')}</td></tr>
+          <tr><td class="rot">Telefone</td><td>${esc(a.telefone || '—')}</td></tr>
+          <tr><td class="rot">Endereço</td><td>${esc(a.endereco || '—')}</td></tr>
+        </table>
+
+        <h2>Vacina</h2>
+        <table class="dados">
+          <tr><td class="rot">Vacina</td><td>${esc(a.vacina_nome || '—')}</td></tr>
+          <tr><td class="rot">Dose</td><td>${esc(a.dose || '—')}</td></tr>
+          <tr><td class="rot">Lote</td><td>${esc(a.lote || '—')}</td></tr>
+          <tr><td class="rot">Validade</td><td>${esc(a.validade_display || '—')}</td></tr>
+        </table>
+
+        <h2>Atendimento</h2>
+        <table class="dados">
+          <tr><td class="rot">Data / Hora</td><td>${dataBR} ${esc(a.hora_agendamento || '')}</td></tr>
+          <tr><td class="rot">Técnica</td><td>${esc(a.tecnica_nome || a.aplicador || '—')}</td></tr>
+          <tr><td class="rot">Valor</td><td>${valor}</td></tr>
+          <tr><td class="rot">Pagamento</td><td>${esc(PAG[a.forma_pagamento] || a.forma_pagamento || '—')}</td></tr>
+        </table>
+
+        ${a.obs ? `<h2>Observações</h2><div class="obs">${esc(a.obs)}</div>` : ''}
+
+        <div class="checklist">
+          <div>☐ Material conferido (caixa térmica, gelo, seringas, agulhas, algodão, álcool)</div>
+          <div>☐ Vacina conferida (nome, lote e validade)</div>
+          <div>☐ Aplicação realizada e registrada no sistema</div>
+          <div>☐ Cartão de vacinação atualizado</div>
+        </div>
+
+        <div class="assinaturas">
+          <div class="linha">Assinatura da técnica</div>
+          <div class="linha">Assinatura do paciente / responsável</div>
+        </div>
+
+        <div class="rodape">Emitido em ${new Date().toLocaleString('pt-BR')} — Previmune Sistema de Vacinação</div>
+      </div>`;
+
+    const win = window.open('', '_blank', 'width=760,height=900');
+    if (!win) { alert('Permita pop-ups para imprimir a ficha.'); return; }
+    win.document.write('<!DOCTYPE html><html lang="pt-br"><head><meta charset="utf-8">'
+      + '<title>Ficha de Atendimento Domiciliar — Previmune</title>'
+      + '<style>'
+      + 'body{margin:0;padding:24px;font-family:Arial,Helvetica,sans-serif;color:#222}'
+      + '.ficha{max-width:680px;margin:0 auto}'
+      + '.topo{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #e76b1f;padding-bottom:10px;margin-bottom:16px}'
+      + '.marca{font-size:22px;font-weight:800;color:#e76b1f;letter-spacing:1px}'
+      + '.sub{font-size:11px;color:#666}'
+      + '.tipo{font-size:12px;font-weight:700;text-align:right;max-width:220px;line-height:1.4}'
+      + 'h2{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:#e76b1f;margin:16px 0 6px}'
+      + 'table.dados{width:100%;border-collapse:collapse;font-size:12.5px}'
+      + 'table.dados td{border:1px solid #ddd;padding:7px 9px}'
+      + 'td.rot{background:#fafafa;width:120px;font-weight:700;color:#555}'
+      + '.obs{border:1px solid #ddd;border-radius:4px;padding:9px;font-size:12.5px;line-height:1.5;background:#fffdfb}'
+      + '.checklist{margin-top:18px;font-size:12px;line-height:2}'
+      + '.assinaturas{display:flex;gap:24px;margin-top:44px}'
+      + '.linha{flex:1;border-top:1px solid #444;text-align:center;padding-top:6px;font-size:11px;color:#555}'
+      + '.rodape{margin-top:26px;font-size:9.5px;color:#999;text-align:center}'
+      + '@media print{.no-print{display:none!important}body{padding:0}.ficha{max-width:100%}}'
+      + '</style></head><body>' + conteudo
+      + '<div class="no-print" style="text-align:center;margin-top:22px">'
+      + '<button onclick="window.print()" style="background:#e76b1f;color:#fff;border:none;'
+      + 'padding:11px 30px;border-radius:6px;cursor:pointer;font-size:14px">🖨️ Imprimir ficha</button>'
+      + '</div></body></html>');
+    win.document.close();
+  }
+
+  // =====================================================================
+  // AGENDA DA TÉCNICA
+  // =====================================================================
+  let _agendaTecnica = [];
+  let _domiciliaresAgenda = [];
+
+  async function initAgendaTecnica() {
+    if (!profissionais.length) { try { await fetchProfissionais(); } catch (e) {} }
+    const sel = document.getElementById('ag-tecnica');
+    const filtro = document.getElementById('ag-filtro-tecnica');
+    const ativos = profissionais.filter(p => p.status !== 'Inativo');
+    domOpt(sel, ativos, 'id', 'nome', 'Selecione a técnica...');
+    if (filtro) {
+      const atual = filtro.value;
+      filtro.innerHTML = '<option value="">Todas as técnicas</option>' +
+        ativos.map(p => `<option value="${p.id}">${esc(p.nome)}</option>`).join('');
+      if (atual) filtro.value = atual;
+    }
+    const dt = document.getElementById('ag-data');
+    if (dt && !dt.value) dt.value = new Date().toISOString().slice(0, 10);
+    if (!document.getElementById('ag-filtro-de').value) agFiltroSemana();
+    else await fetchAgendaTecnica();
+  }
+
+  function agFiltroSemana() {
+    const hoje = new Date();
+    const fim = new Date(); fim.setDate(fim.getDate() + 7);
+    document.getElementById('ag-filtro-de').value = hoje.toISOString().slice(0, 10);
+    document.getElementById('ag-filtro-ate').value = fim.toISOString().slice(0, 10);
+    fetchAgendaTecnica();
+  }
+
+  function agLimpar() {
+    ['ag-tipo', 'ag-inicio', 'ag-fim', 'ag-titulo', 'ag-obs'].forEach(id => {
+      const el = document.getElementById(id); if (el) el.value = '';
+    });
+  }
+
+  async function salvarAgendaTecnica() {
+    if (!db) return;
+    const tecId = document.getElementById('ag-tecnica').value;
+    const data = document.getElementById('ag-data').value;
+    const tipo = document.getElementById('ag-tipo').value;
+    if (!tecId) { toast('Selecione a técnica.', 'warning'); return; }
+    if (!data) { toast('Informe a data.', 'warning'); return; }
+
+    const tec = profissionais.find(x => Number(x.id) === Number(tecId));
+    const payload = {
+      tecnica_id: Number(tecId),
+      tecnica_nome: tec ? tec.nome : null,
+      tipo: tipo || 'expediente',
+      data,
+      hora_inicio: document.getElementById('ag-inicio').value || null,
+      hora_fim: document.getElementById('ag-fim').value || null,
+      titulo: document.getElementById('ag-titulo').value.trim() || null,
+      obs: document.getElementById('ag-obs').value.trim() || null,
+      status: 'confirmado',
+    };
+    try {
+      const { error } = await db.from('agenda_tecnica').insert([payload]);
+      if (error) throw error;
+      toast('Compromisso adicionado na agenda!', 'success');
+      agLimpar();
+      await fetchAgendaTecnica();
+    } catch (err) {
+      console.error(err);
+      toast('Erro ao salvar na agenda: ' + (err.message || err), 'error');
+    }
+  }
+
+  async function fetchAgendaTecnica() {
+    if (!db) return;
+    const de = document.getElementById('ag-filtro-de').value;
+    const ate = document.getElementById('ag-filtro-ate').value;
+    const tec = document.getElementById('ag-filtro-tecnica').value;
+
+    try {
+      let q = db.from('agenda_tecnica').select('*').order('data', { ascending: true }).limit(300);
+      if (de) q = q.gte('data', de);
+      if (ate) q = q.lte('data', ate);
+      if (tec) q = q.eq('tecnica_id', Number(tec));
+      const { data, error } = await q;
+      if (error) throw error;
+      _agendaTecnica = data || [];
+    } catch (err) {
+      _agendaTecnica = [];
+      console.warn('agenda_tecnica:', err.message);
+    }
+
+    // junta os domiciliares do período
+    try {
+      let q2 = db.from('agendamentos').select('*').eq('tipo_atendimento', 'domiciliar')
+        .neq('status', 'cancelado').order('data_agendamento', { ascending: true }).limit(300);
+      if (de) q2 = q2.gte('data_agendamento', de);
+      if (ate) q2 = q2.lte('data_agendamento', ate);
+      if (tec) q2 = q2.eq('tecnica_id', Number(tec));
+      const { data, error } = await q2;
+      if (error) throw error;
+      _domiciliaresAgenda = data || [];
+    } catch (err) {
+      _domiciliaresAgenda = [];
+    }
+
+    renderAgendaTecnica();
+  }
+
+  function renderAgendaTecnica() {
+    const tb = document.querySelector('#tabela-agenda-tecnica tbody');
+    if (!tb) return;
+
+    const linhas = [];
+    _agendaTecnica.forEach(r => linhas.push({
+      data: r.data, inicio: r.hora_inicio, fim: r.hora_fim, tecnica: r.tecnica_nome || '—',
+      tipo: r.tipo || 'expediente', local: r.titulo || '—', obs: r.obs || '',
+      origem: 'agenda', id: r.id,
+    }));
+    _domiciliaresAgenda.forEach(a => linhas.push({
+      data: a.data_agendamento, inicio: a.hora_agendamento, fim: null,
+      tecnica: a.tecnica_nome || a.aplicador || '—', tipo: 'domiciliar',
+      local: (a.nome_completo || '') + (a.endereco ? ' — ' + a.endereco : ''),
+      obs: a.vacina_nome || '', origem: 'domiciliar', id: a.id,
+    }));
+
+    if (!linhas.length) {
+      tb.innerHTML = '<tr><td colspan="7"><div class="ag-vazio">Nenhum compromisso no período. Ajuste as datas ou adicione um novo.</div></td></tr>';
+      return;
+    }
+
+    linhas.sort((x, y) => (x.data || '').localeCompare(y.data || '') || (x.inicio || '').localeCompare(y.inicio || ''));
+
+    const TIPO = { domiciliar: 'Domiciliar', expediente: 'Expediente', compromisso: 'Compromisso' };
+    let atual = '';
+    let html = '';
+    linhas.forEach(l => {
+      if (l.data !== atual) {
+        atual = l.data;
+        html += `<tr><td colspan="7" class="ag-dia">${appDataBR(atual)}</td></tr>`;
+      }
+      const horario = l.inicio ? `${String(l.inicio).slice(0, 5)}${l.fim ? ' – ' + String(l.fim).slice(0, 5) : ''}` : '—';
+      html += `<tr>
+        <td class="am-mini">${appDataBR(l.data)}</td>
+        <td><strong>${horario}</strong></td>
+        <td class="am-mini">${esc(l.tecnica)}</td>
+        <td><span class="ag-tag ${l.tipo}">${TIPO[l.tipo] || l.tipo}</span></td>
+        <td>${esc(l.local)}</td>
+        <td class="am-mini">${esc(l.obs)}</td>
+        <td style="text-align:right">${l.origem === 'agenda'
+          ? `<button class="am-btn am-btn-danger" onclick="excluirAgendaTecnica(${l.id})">✕</button>`
+          : '<span class="am-mini">do sistema</span>'}</td>
+      </tr>`;
+    });
+    tb.innerHTML = html;
+  }
+
+  async function excluirAgendaTecnica(id) {
+    if (!await confirm('Remover este compromisso da agenda?')) return;
+    try {
+      const { error } = await db.from('agenda_tecnica').delete().match({ id });
+      if (error) throw error;
+      toast('Compromisso removido.', 'success');
+      await fetchAgendaTecnica();
+    } catch (err) {
+      toast('Erro ao remover: ' + (err.message || err), 'error');
     }
   }
 
