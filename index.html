@@ -972,6 +972,75 @@
       .estoque-stats { gap: 8px; }
     }
 </style>
+    <style id="css-polish-v2">
+      /* ===== REFINAMENTO VISUAL v2 — tokens e componentes compartilhados ===== */
+      :root{
+        --radius-md: 12px;
+        --radius-lg: 16px;
+        --shadow-md: 0 4px 16px rgba(24,24,27,.07), 0 2px 6px rgba(24,24,27,.05);
+        --shadow-lg: 0 18px 40px rgba(24,24,27,.12);
+        --ring: 0 0 0 3px rgba(231,107,31,.18);
+        --bg-app: #f7f7f8;
+      }
+      body{
+        background: var(--bg-app);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, "Helvetica Neue", Arial, sans-serif;
+        -webkit-font-smoothing: antialiased;
+      }
+      .sidebar{ background: linear-gradient(180deg,#1b1b1f 0%,#111114 100%); box-shadow: 2px 0 24px rgba(0,0,0,.16); }
+      .nav-item{ border-radius: 10px; }
+      .nav-item.active{ box-shadow: 0 6px 18px rgba(231,107,31,.32); }
+      .card{ border-radius: var(--radius-lg); border: 1px solid #ececef; box-shadow: var(--shadow-md); }
+      .card-header{ padding: 18px 20px; }
+      .card-title{ font-weight: 700; letter-spacing: -.01em; }
+      .stat-card{
+        border-radius: var(--radius-lg); border: 1px solid #ececef;
+        box-shadow: var(--shadow-md);
+        transition: transform .18s ease, box-shadow .18s ease;
+      }
+      .stat-card:hover{ transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+      .data-table thead th{
+        position: sticky; top: 0; z-index: 2;
+        background: #fbfbfc; text-transform: uppercase;
+        font-size: 10.5px; letter-spacing: .06em; color: #71717a; font-weight: 700;
+        border-bottom: 1px solid #ececef;
+      }
+      .data-table tbody tr{ transition: background .12s; }
+      .data-table tbody tr:nth-child(even){ background: #fcfcfd; }
+      .data-table tbody tr:hover{ background: var(--orange-50); }
+      .data-table td{ border-bottom: 1px solid #f1f1f3; }
+      .form-control{ border-radius: 10px; transition: border-color .15s, box-shadow .15s; }
+      .form-control:focus{ outline: none; border-color: var(--orange); box-shadow: var(--ring); }
+      .btn{ border-radius: 10px; font-weight: 600; transition: transform .12s, box-shadow .15s, background .15s; }
+      .btn:active{ transform: translateY(1px); }
+      .btn-primary{
+        background: linear-gradient(180deg, var(--orange-light), var(--orange));
+        box-shadow: 0 4px 12px rgba(231,107,31,.28);
+      }
+      .btn-primary:hover{ box-shadow: 0 8px 20px rgba(231,107,31,.34); }
+      .badge{ border-radius: 999px; font-weight: 700; }
+      .page-title{ font-weight: 800; letter-spacing: -.02em; }
+      .modal{ border-radius: 18px; box-shadow: var(--shadow-lg); }
+      *::-webkit-scrollbar{ width: 10px; height: 10px; }
+      *::-webkit-scrollbar-thumb{ background: #d4d4d8; border-radius: 99px; border: 2px solid transparent; background-clip: content-box; }
+      *::-webkit-scrollbar-thumb:hover{ background: #a1a1aa; background-clip: content-box; }
+
+      /* ===== ESCOPO: histórico de movimentações de estoque ===== */
+      #page-estoque .mov-delta{ font-variant-numeric: tabular-nums; font-weight: 800; }
+      #page-estoque .mov-pos{ color: #16a34a; }
+      #page-estoque .mov-neg{ color: #dc2626; }
+      #page-estoque .mov-tipo{
+        font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em;
+        font-weight: 800; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+      }
+      #page-estoque .mov-tipo.entrada{ background: #dcfce7; color: #15803d; }
+      #page-estoque .mov-tipo.saida{ background: #fee2e2; color: #b91c1c; }
+      #page-estoque .mov-tipo.ajuste{ background: #fef3c7; color: #a16207; }
+      #page-estoque .mov-tipo.descarte{ background: #f3e8ff; color: #7e22ce; }
+      #page-estoque .mov-user{ font-size: 12px; color: #52525b; font-weight: 600; }
+      #page-estoque .mov-motivo{ font-size: 11.5px; color: #71717a; }
+      #page-estoque .mov-hora{ font-size: 12px; color: #52525b; font-variant-numeric: tabular-nums; }
+    </style>
 </head>
 <body>
 
@@ -1074,6 +1143,10 @@
         </button>
         <button class="nav-item" onclick="navTo('agenda-tecnica')">
           <span class="icon">🗓️</span> Agenda da Técnica
+        </button>
+        <button class="nav-item" onclick="navTo('fornecedores')">
+          <span class="icon">🏭</span> Fornecedores
+          <span class="badge-count" id="nav-count-forn">—</span>
         </button>
         <button class="nav-item" onclick="navTo('app-mobile')">
           <span class="icon">📱</span> Painel App Mobile
@@ -1330,6 +1403,65 @@
               </select>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- ===== ANÁLISE DE LUCRO ===== -->
+      <style>
+        #page-relatorios .lc-kpis { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+        #page-relatorios .lc-kpi { flex:1; min-width:160px; background:#fff; border:1px solid #ececef; border-radius:12px; padding:14px 16px; box-shadow:var(--shadow-sm); border-left:4px solid var(--green); }
+        #page-relatorios .lc-kpi.custo { border-left-color:var(--red); }
+        #page-relatorios .lc-kpi.lucro { border-left-color:var(--orange); }
+        #page-relatorios .lc-kpi-label { font-size:10.5px; text-transform:uppercase; letter-spacing:.4px; color:#71717a; font-weight:700; }
+        #page-relatorios .lc-kpi-value { font-size:19px; font-weight:800; margin-top:2px; }
+        #page-relatorios .lc-pos { color:#15803d; font-weight:800; }
+        #page-relatorios .lc-neg { color:#b91c1c; font-weight:800; }
+        #page-relatorios .lc-pill { font-size:11px; font-weight:800; padding:2px 8px; border-radius:999px; }
+        #page-relatorios .lc-pill.ok { background:#dcfce7; color:#15803d; }
+        #page-relatorios .lc-pill.alerta { background:#fef3c7; color:#a16207; }
+        #page-relatorios .lc-pill.ruim { background:#fee2e2; color:#b91c1c; }
+        #page-relatorios .lc-sem { color:#a1a1aa; font-size:12px; }
+      </style>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📈 Análise de lucro</div>
+            <div class="card-subtitle">Custo, margem e lucro por vacina</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="date" id="lc-de" class="form-control" style="max-width:150px">
+            <input type="date" id="lc-ate" class="form-control" style="max-width:150px">
+            <button class="btn btn-primary btn-sm" onclick="calcularLucro()">Calcular</button>
+            <button class="btn btn-ghost btn-sm" onclick="imprimirLucro()">🖨️ Imprimir</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="lc-kpis" id="lc-kpis">
+            <div class="lc-kpi custo"><div class="lc-kpi-label">Custo das doses vendidas</div><div class="lc-kpi-value lc-neg" id="lc-custo">R$ 0,00</div></div>
+            <div class="lc-kpi"><div class="lc-kpi-label">Receita</div><div class="lc-kpi-value" id="lc-receita">R$ 0,00</div></div>
+            <div class="lc-kpi lucro"><div class="lc-kpi-label">Lucro bruto</div><div class="lc-kpi-value" id="lc-lucro">R$ 0,00</div></div>
+            <div class="lc-kpi"><div class="lc-kpi-label">Margem média</div><div class="lc-kpi-value" id="lc-margem">—</div></div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="data-table" id="tabela-lucro">
+              <thead>
+                <tr>
+                  <th>Vacina / lote</th>
+                  <th>Fornecedor</th>
+                  <th style="text-align:right">Custo</th>
+                  <th style="text-align:right">Venda</th>
+                  <th style="text-align:right">Margem un.</th>
+                  <th style="text-align:right">Margem %</th>
+                  <th style="text-align:right">Vendidas</th>
+                  <th style="text-align:right">Lucro realizado</th>
+                  <th style="text-align:right">Em estoque</th>
+                  <th style="text-align:right">Lucro potencial</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="lc-sem" style="margin-top:10px">Lucro realizado = (preço de venda − custo) × doses aplicadas ou retiradas no período. Lucro potencial = margem × doses ainda em estoque.</div>
         </div>
       </div>
 
@@ -2131,6 +2263,120 @@
 
     </div>
 
+    <!-- ===== PAGE: FORNECEDORES ===== -->
+    <style>
+      #page-fornecedores .fn-kpis { display:flex; gap:12px; flex-wrap:wrap; margin-bottom:16px; }
+      #page-fornecedores .fn-kpi { flex:1; min-width:150px; background:#fff; border:1px solid #ececef; border-left:4px solid var(--orange); border-radius:12px; padding:14px 16px; box-shadow:var(--shadow-sm); }
+      #page-fornecedores .fn-kpi-label { font-size:10.5px; text-transform:uppercase; letter-spacing:.4px; color:#71717a; font-weight:700; }
+      #page-fornecedores .fn-kpi-value { font-size:20px; font-weight:800; color:#18181b; margin-top:2px; }
+      #page-fornecedores .fn-estrelas { display:flex; gap:2px; }
+      #page-fornecedores .fn-estrela { cursor:pointer; font-size:15px; line-height:1; filter:grayscale(1); opacity:.45; transition:transform .1s, filter .1s, opacity .1s; background:none; border:none; padding:0; }
+      #page-fornecedores .fn-estrela.on { filter:none; opacity:1; }
+      #page-fornecedores .fn-estrela:hover { transform:scale(1.15); }
+      #page-fornecedores .fn-cnpj-row { display:flex; gap:8px; align-items:stretch; }
+      #page-fornecedores .fn-cnpj-row .form-control { flex:1; }
+      #page-fornecedores .fn-cnpj-row .btn { white-space:nowrap; }
+      #page-fornecedores .fn-cnpj-status { font-size:11.5px; margin-top:6px; line-height:1.4; min-height:14px; }
+      #page-fornecedores .fn-hint-inline { font-size:10.5px; font-weight:500; color:#a1a1aa; text-transform:none; letter-spacing:0; }
+      #page-fornecedores .fn-cnpj { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:12px; color:#52525b; }
+      #page-fornecedores .fn-nota { font-weight:800; color:var(--orange); }
+      #page-fornecedores .fn-vazio { color:#a1a1aa; font-size:12px; }
+      #page-fornecedores .fn-form-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:14px; }
+    </style>
+    <div id="page-fornecedores" class="page">
+      <div class="am-alerta" id="fn-alerta" style="display:none;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:12px 14px;border-radius:10px;font-size:12.5px;margin-bottom:16px"></div>
+      <div class="fn-kpis">
+        <div class="fn-kpi"><div class="fn-kpi-label">Fornecedores</div><div class="fn-kpi-value" id="fn-total">0</div></div>
+        <div class="fn-kpi"><div class="fn-kpi-label">Nota média</div><div class="fn-kpi-value" id="fn-media">—</div></div>
+        <div class="fn-kpi"><div class="fn-kpi-label">Lotes vinculados</div><div class="fn-kpi-value" id="fn-lotes">0</div></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Cadastro de fornecedor</div>
+            <div class="card-subtitle">CNPJ, contato, prazo de entrega e avaliação</div>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="fn-form-grid">
+            <div class="form-group">
+              <label class="form-label">Nome fantasia *</label>
+              <input class="form-control" id="fn-nome" placeholder="Ex: Distribuidora Vida">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Razão social</label>
+              <input class="form-control" id="fn-razao" placeholder="Ex: Vida Distribuidora LTDA">
+            </div>
+            <div class="form-group">
+              <label class="form-label">CNPJ <span class="fn-hint-inline">busca automática na Receita</span></label>
+              <div class="fn-cnpj-row">
+                <input class="form-control" id="fn-cnpj" placeholder="00.000.000/0000-00" maxlength="18" oninput="mascaraCNPJ(this)" onkeydown="if(event.key==='Enter'){event.preventDefault();buscarCNPJFornecedor();}">
+                <button type="button" class="btn btn-primary btn-sm" id="fn-btn-buscar-cnpj" onclick="buscarCNPJFornecedor()">🔍 Buscar</button>
+              </div>
+              <div class="fn-cnpj-status" id="fn-cnpj-status"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Telefone</label>
+              <input class="form-control" id="fn-telefone" placeholder="(22) 99999-9999">
+            </div>
+            <div class="form-group">
+              <label class="form-label">E-mail</label>
+              <input class="form-control" id="fn-email" placeholder="contato@fornecedor.com">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Contato / vendedor</label>
+              <input class="form-control" id="fn-contato" placeholder="Nome do representante">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Prazo de entrega (dias)</label>
+              <input class="form-control" id="fn-prazo" type="number" min="0" placeholder="Ex: 5">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Endereço</label>
+              <input class="form-control" id="fn-endereco" placeholder="Cidade / UF">
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:14px">
+            <label class="form-label">Observações</label>
+            <input class="form-control" id="fn-obs" placeholder="Condições de pagamento, histórico...">
+          </div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px">
+            <button class="btn btn-ghost" onclick="limparFornecedor()">Limpar</button>
+            <button class="btn btn-primary" onclick="salvarFornecedor()">💾 Salvar fornecedor</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Fornecedores cadastrados</div>
+            <div class="card-subtitle">Clique nas estrelas para avaliar</div>
+          </div>
+          <input class="form-control" id="fn-busca" style="max-width:260px" placeholder="🔍 Buscar nome ou CNPJ..." oninput="renderFornecedores()">
+        </div>
+        <div class="card-body" style="padding:0">
+          <div style="overflow-x:auto">
+            <table class="data-table" id="tabela-fornecedores">
+              <thead>
+                <tr>
+                  <th>Fornecedor</th>
+                  <th>CNPJ</th>
+                  <th>Contato</th>
+                  <th>Prazo</th>
+                  <th>Lotes</th>
+                  <th>Avaliação</th>
+                  <th style="text-align:right">Ações</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- ===== PAGE: ORÇAMENTOS ===== -->
     <div id="page-orcamentos" class="page">
       <div class="card">
@@ -2644,6 +2890,28 @@
           </table>
         </div>
       </div>
+      <div class="card" style="margin-top:18px">
+        <div class="card-header">
+          <div>
+            <div class="card-title">🕓 Movimentações de estoque</div>
+            <div class="card-subtitle">Quem alterou, quando, de quanto para quanto</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span class="badge" style="background:var(--orange-50);color:var(--orange-dark);font-size:11px">🔒 alterações exigem senha</span>
+            <button class="btn btn-ghost btn-sm" onclick="fetchMovimentosEstoque()">🔄 Atualizar</button>
+          </div>
+        </div>
+        <div class="scroll-table">
+          <table class="data-table" id="tabela-mov-estoque">
+            <thead>
+              <tr>
+                <th>Data / hora</th><th>Vacina</th><th>Lote</th><th>Tipo</th><th>Estoque</th><th>Motivo / responsável</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <!-- ===== PAGE: NOVA VACINA ===== -->
@@ -2686,16 +2954,33 @@
             <div class="grid-2">
               <div class="form-group">
                 <label class="form-label">Fornecedor</label>
-                <input class="form-control" id="novo_vacina_fornecedor" placeholder="Ex: Sanofi, Pfizer...">
+                <input class="form-control" id="novo_vacina_fornecedor" placeholder="Ex: Sanofi, Pfizer..." list="lista-fornecedores" oninput="vincularFornecedorPorNome('novo')">
+                <datalist id="lista-fornecedores"></datalist>
               </div>
+              <div class="form-group">
+                <label class="form-label">CNPJ do fornecedor</label>
+                <input class="form-control" id="novo_vacina_fornecedor_cnpj" placeholder="00.000.000/0000-00" maxlength="18" oninput="mascaraCNPJ(this); vincularFornecedorPorCnpj('novo')">
+              </div>
+            </div>
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label">Preço de Custo (R$)</label>
+                <input class="form-control" id="novo_vacina_custo" type="number" min="0" step="0.01" placeholder="0.00" oninput="previewMargem('novo')">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Margem</label>
+                <div class="form-control" id="novo_vacina_margem" style="background:var(--gray-50);font-weight:700;color:var(--gray-500)">—</div>
+              </div>
+            </div>
+            <div class="grid-2">
               <div class="form-group">
                 <label class="form-label">Data de Entrada</label>
                 <input class="form-control" id="novo_vacina_entrada" type="date">
               </div>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Nota Fiscal</label>
-              <input class="form-control" id="novo_vacina_nf" placeholder="Ex: NF-2024-001">
+              <div class="form-group">
+                <label class="form-label">Nota Fiscal</label>
+                <input class="form-control" id="novo_vacina_nf" placeholder="Ex: NF-2024-001">
+              </div>
             </div>
             <div class="grid-2">
               <div class="form-group">
@@ -3089,6 +3374,28 @@
 </div><!-- /main -->
 
 <!-- MODAL: NOVO LEMBRETE -->
+<div id="modal-senha-estoque" class="modal-backdrop">
+  <div class="modal" style="max-width:440px">
+    <div class="modal-header">
+      <div class="modal-title">🔒 Senha do estoque</div>
+      <button class="modal-close" onclick="fecharSenhaEstoque(false)">✕</button>
+    </div>
+    <div class="modal-body">
+      <p id="senha-estoque-motivo" style="font-size:13px;color:var(--gray-600);margin:0 0 14px;line-height:1.55"></p>
+      <label class="form-label">Senha do responsável</label>
+      <input type="password" id="senha-estoque-input" class="form-control" placeholder="Digite a senha" autocomplete="off">
+      <div id="senha-estoque-erro" style="display:none;color:#dc2626;font-size:12.5px;margin-top:10px;font-weight:600"></div>
+      <div style="margin-top:14px;font-size:11.5px;color:var(--gray-500);line-height:1.5">
+        Toda alteração de quantidade fica registrada no histórico com data, hora e responsável.
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="fecharSenhaEstoque(false)">Cancelar</button>
+      <button class="btn btn-primary" id="senha-estoque-confirmar" onclick="tentarSenhaEstoque()">Confirmar</button>
+    </div>
+  </div>
+</div>
+
 <div id="modal-lembrete" class="modal-backdrop">
   <div class="modal" style="max-width:480px">
     <div class="modal-header">
@@ -3236,7 +3543,21 @@
         </div>
         <div class="form-group">
           <label class="form-label">Fornecedor</label>
-          <input class="form-control" id="edit_vacina_fornecedor" placeholder="Ex: Sanofi, Pfizer...">
+          <input class="form-control" id="edit_vacina_fornecedor" placeholder="Ex: Sanofi, Pfizer..." list="lista-fornecedores" oninput="vincularFornecedorPorNome('edit')">
+          <div class="grid-2" style="margin-top:12px">
+            <div class="form-group">
+              <label class="form-label">CNPJ do fornecedor</label>
+              <input class="form-control" id="edit_vacina_fornecedor_cnpj" placeholder="00.000.000/0000-00" maxlength="18" oninput="mascaraCNPJ(this); vincularFornecedorPorCnpj('edit')">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Preço de Custo (R$)</label>
+              <input class="form-control" id="edit_vacina_custo" type="number" min="0" step="0.01" placeholder="0.00" oninput="previewMargem('edit')">
+            </div>
+          </div>
+          <div class="form-group" style="margin-top:12px">
+            <label class="form-label">Margem sobre o preço de venda</label>
+            <div class="form-control" id="edit_vacina_margem" style="background:var(--gray-50);font-weight:700;color:var(--gray-500)">—</div>
+          </div>
         </div>
         <div class="form-group">
           <label class="form-label">Nota Fiscal</label>
@@ -3526,8 +3847,594 @@ console.log('Previmune v2805-1152 carregado');
       console.warn('Log de auditoria não registrado:', e);
     }
   }
+
+  // ================= FORNECEDORES, CUSTO E LUCRO (v5) =================
+  let fornecedores = [];
+  let _editandoFornecedorId = null;
+
+  function mascaraCNPJ(el) {
+    let v = String(el.value || '').replace(/\D/g, '').slice(0, 14);
+    v = v.replace(/^(\d{2})(\d)/, '$1.$2')
+         .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+         .replace(/\.(\d{3})(\d)/, '.$1/$2')
+         .replace(/(\d{4})(\d)/, '$1-$2');
+    el.value = v;
+  }
+
+  const soDigitos = (t) => String(t || '').replace(/\D/g, '');
+
+  function fmtDataBR(iso) {
+    if (!iso) return '—';
+    const d = String(iso).slice(0, 10).split('-');
+    return d.length === 3 ? d[2] + '/' + d[1] + '/' + d[0] : String(iso);
+  }
+
+  function fmtBR(n) {
+    return 'R$ ' + (Number(n) || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  async function fetchFornecedores() {
+    try {
+      const { data, error } = await db.from('fornecedores').select('*').order('nome');
+      if (error) throw error;
+      fornecedores = data || [];
+    } catch (e) {
+      fornecedores = [];
+      console.warn('Fornecedores indisponível:', e.message);
+      const al = document.getElementById('fn-alerta');
+      if (al) {
+        al.innerHTML = 'A tabela <b>fornecedores</b> ainda não existe no banco. Rode o <b>painel_v5_fornecedores_lucro.sql</b> no Supabase para liberar o cadastro.';
+        al.style.display = 'block';
+      }
+    }
+    renderFornecedores();
+    atualizarDatalistFornecedores();
+    renderLucro();
+  }
+
+  function atualizarDatalistFornecedores() {
+    const dl = document.getElementById('lista-fornecedores');
+    if (!dl) return;
+    dl.innerHTML = fornecedores.map(f => `<option value="${esc(f.nome || '')}">`).join('');
+  }
+
+  function renderFornecedores() {
+    const tbody = document.querySelector('#tabela-fornecedores tbody');
+    if (!tbody) return;
+    const q = (document.getElementById('fn-busca')?.value || '').toLowerCase().trim();
+    const lista = q
+      ? fornecedores.filter(f =>
+          (f.nome || '').toLowerCase().includes(q) ||
+          (f.razao_social || '').toLowerCase().includes(q) ||
+          soDigitos(f.cnpj).includes(soDigitos(q)))
+      : fornecedores;
+
+    // KPIs
+    const total = document.getElementById('fn-total');
+    const media = document.getElementById('fn-media');
+    const lotes = document.getElementById('fn-lotes');
+    if (total) total.textContent = fornecedores.length;
+    if (media) {
+      const comNota = fornecedores.filter(f => Number(f.avaliacao || 0) > 0);
+      media.textContent = comNota.length
+        ? (comNota.reduce((s, f) => s + Number(f.avaliacao || 0), 0) / comNota.length).toFixed(1).replace('.', ',') + ' / 5'
+        : '—';
+    }
+    if (lotes) {
+      lotes.textContent = (typeof vacinas !== 'undefined' ? vacinas : [])
+        .filter(v => v.fornecedor_id || v.fornecedor_cnpj).length;
+    }
+
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">🏭</div><p>' +
+        (fornecedores.length ? 'Nenhum fornecedor para essa busca.' : 'Nenhum fornecedor cadastrado ainda.') +
+        '</p></div></td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = lista.map(f => {
+      const nota = Number(f.avaliacao || 0);
+      const estrelas = [1,2,3,4,5].map(n =>
+        `<button class="fn-estrela ${n <= nota ? 'on' : ''}" title="${n} de 5" onclick="avaliarFornecedor(${f.id}, ${n})">⭐</button>`
+      ).join('');
+      const qtdLotes = (typeof vacinas !== 'undefined' ? vacinas : []).filter(v =>
+        (v.fornecedor_id && Number(v.fornecedor_id) === Number(f.id)) ||
+        (v.fornecedor_cnpj && soDigitos(v.fornecedor_cnpj) === soDigitos(f.cnpj))
+      ).length;
+      return '<tr>' +
+        '<td><strong>' + esc(f.nome || '') + '</strong>' +
+          (f.razao_social ? '<div class="fn-vazio">' + esc(f.razao_social) + '</div>' : '') + '</td>' +
+        '<td class="fn-cnpj">' + (f.cnpj ? esc(f.cnpj) : '<span class="fn-vazio">—</span>') + '</td>' +
+        '<td>' + esc(f.contato || '—') +
+          (f.telefone ? '<div class="fn-vazio">' + esc(f.telefone) + '</div>' : '') + '</td>' +
+        '<td>' + (f.prazo_entrega ? esc(String(f.prazo_entrega)) + ' dias' : '—') + '</td>' +
+        '<td>' + (qtdLotes || '<span class="fn-vazio">0</span>') + '</td>' +
+        '<td><div class="fn-estrelas">' + estrelas + '</div>' +
+          (nota ? '<span class="fn-nota">' + nota.toFixed(1).replace('.', ',') + '</span>' : '') + '</td>' +
+        '<td style="text-align:right;white-space:nowrap">' +
+          '<button class="btn btn-ghost btn-sm" onclick="editarFornecedor(' + f.id + ')">✏️</button> ' +
+          '<button class="btn btn-ghost btn-sm" onclick="excluirFornecedor(' + f.id + ')" style="color:var(--red)">🗑️</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  function limparFornecedor() {
+    _editandoFornecedorId = null;
+    ['fn-nome','fn-razao','fn-cnpj','fn-telefone','fn-email','fn-contato','fn-prazo','fn-endereco','fn-obs']
+      .forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+  }
+
+  function editarFornecedor(id) {
+    const f = fornecedores.find(x => Number(x.id) === Number(id));
+    if (!f) return;
+    _editandoFornecedorId = f.id;
+    document.getElementById('fn-nome').value = f.nome || '';
+    document.getElementById('fn-razao').value = f.razao_social || '';
+    document.getElementById('fn-cnpj').value = f.cnpj || '';
+    document.getElementById('fn-telefone').value = f.telefone || '';
+    document.getElementById('fn-email').value = f.email || '';
+    document.getElementById('fn-contato').value = f.contato || '';
+    document.getElementById('fn-prazo').value = f.prazo_entrega || '';
+    document.getElementById('fn-endereco').value = f.endereco || '';
+    document.getElementById('fn-obs').value = f.obs || '';
+    document.getElementById('fn-nome').focus();
+  }
+
+  async function salvarFornecedor() {
+    const nome = document.getElementById('fn-nome').value.trim();
+    if (!nome) { toast('Informe o nome do fornecedor.', 'warning'); return; }
+    const payload = {
+      nome,
+      razao_social: document.getElementById('fn-razao').value.trim() || null,
+      cnpj: document.getElementById('fn-cnpj').value.trim() || null,
+      telefone: document.getElementById('fn-telefone').value.trim() || null,
+      email: document.getElementById('fn-email').value.trim() || null,
+      contato: document.getElementById('fn-contato').value.trim() || null,
+      prazo_entrega: Number(document.getElementById('fn-prazo').value) || null,
+      endereco: document.getElementById('fn-endereco').value.trim() || null,
+      obs: document.getElementById('fn-obs').value.trim() || null,
+    };
+    try {
+      if (_editandoFornecedorId) {
+        const { error } = await db.from('fornecedores').update(payload).match({ id: _editandoFornecedorId });
+        if (error) throw error;
+        await registrarAuditoria('UPDATE', 'fornecedores', _editandoFornecedorId, null, payload);
+        toast('Fornecedor atualizado.', 'success');
+      } else {
+        const { data, error } = await db.from('fornecedores').insert([payload]).select().single();
+        if (error) throw error;
+        await registrarAuditoria('INSERT', 'fornecedores', data?.id, null, payload);
+        toast('Fornecedor cadastrado.', 'success');
+      }
+      limparFornecedor();
+      await fetchFornecedores();
+    } catch (e) {
+      toast('Erro ao salvar fornecedor: ' + e.message, 'error');
+    }
+  }
+
+  async function avaliarFornecedor(id, nota) {
+    try {
+      const { error } = await db.from('fornecedores').update({ avaliacao: nota }).match({ id: Number(id) });
+      if (error) throw error;
+      toast('Avaliação salva: ' + nota + '/5', 'success');
+      await fetchFornecedores();
+    } catch (e) {
+      toast('Erro ao avaliar: ' + e.message, 'error');
+    }
+  }
+
+  async function excluirFornecedor(id) {
+    const f = fornecedores.find(x => Number(x.id) === Number(id));
+    const ok = await confirm('Excluir fornecedor', 'Remover "' + (f?.nome || '') + '"? Os lotes já cadastrados continuam, apenas perdem o vínculo.');
+    if (!ok) return;
+    try {
+      const { error } = await db.from('fornecedores').delete().match({ id: Number(id) });
+      if (error) throw error;
+      await registrarAuditoria('DELETE', 'fornecedores', id, f, null);
+      toast('Fornecedor removido.', 'success');
+      await fetchFornecedores();
+    } catch (e) {
+      toast('Erro ao excluir: ' + e.message, 'error');
+    }
+  }
+
+  // ---- vínculo e margem nos formulários ----
+  function vincularFornecedorPorCnpj(prefixo) {
+    const campo = document.getElementById(prefixo === 'edit' ? 'edit_vacina_fornecedor_cnpj' : 'novo_vacina_fornecedor_cnpj');
+    if (!campo) return;
+    const alvo = soDigitos(campo.value);
+    if (alvo.length !== 14) return;
+    const f = fornecedores.find(x => soDigitos(x.cnpj) === alvo);
+    if (f) {
+      const nomeCampo = document.getElementById(prefixo === 'edit' ? 'edit_vacina_fornecedor' : 'novo_vacina_fornecedor');
+      if (nomeCampo && !nomeCampo.value.trim()) nomeCampo.value = f.nome || '';
+    }
+  }
+
+  function vincularFornecedorPorNome(prefixo) {
+    const campo = document.getElementById(prefixo === 'edit' ? 'edit_vacina_fornecedor' : 'novo_vacina_fornecedor');
+    const cnpjCampo = document.getElementById(prefixo === 'edit' ? 'edit_vacina_fornecedor_cnpj' : 'novo_vacina_fornecedor_cnpj');
+    if (!campo || !cnpjCampo) return;
+    const f = fornecedores.find(x => (x.nome || '').toLowerCase() === campo.value.trim().toLowerCase());
+    if (f && f.cnpj) cnpjCampo.value = f.cnpj;
+  }
+
+  function previewMargem(prefixo) {
+    const venda = Number(document.getElementById(prefixo === 'edit' ? 'edit_vacina_preco' : 'novo_vacina_preco')?.value || 0);
+    const custo = Number(document.getElementById(prefixo === 'edit' ? 'edit_vacina_custo' : 'novo_vacina_custo')?.value || 0);
+    const alvo = document.getElementById(prefixo === 'edit' ? 'edit_vacina_margem' : 'novo_vacina_margem');
+    if (!alvo) return;
+    if (!venda || !custo) { alvo.textContent = '—'; alvo.style.color = 'var(--gray-500)'; return; }
+    const margem = venda - custo;
+    const pct = (margem / venda) * 100;
+    alvo.textContent = fmtBR(margem) + ' · ' + pct.toFixed(1).replace('.', ',') + '%';
+    alvo.style.color = margem >= 0 ? 'var(--green)' : 'var(--red)';
+  }
+
+  // ---- análise de lucro ----
+  function calcularLucro() {
+    renderLucro();
+  }
+
+  function renderLucro() {
+    const tbody = document.querySelector('#tabela-lucro tbody');
+    if (!tbody) return;
+
+    const de = document.getElementById('lc-de')?.value || '';
+    const ate = document.getElementById('lc-ate')?.value || '';
+    const listaVac = (typeof vacinas !== 'undefined' ? vacinas : []);
+
+    const noPeriodo = (d) => {
+      if (!d) return true;
+      const dia = String(d).slice(0, 10);
+      if (de && dia < de) return false;
+      if (ate && dia > ate) return false;
+      return true;
+    };
+
+    const ap = (typeof aplicacoes !== 'undefined' ? aplicacoes : []).filter(a => noPeriodo(a.data_aplicacao));
+    const rt = (typeof retiradas !== 'undefined' ? retiradas : []).filter(r => noPeriodo(r.data_retirada));
+
+    let totalCusto = 0, totalReceita = 0;
+
+    const linhas = listaVac.map(v => {
+      const custo = Number(v.preco_custo || 0);
+      const venda = Number(v.preco || 0);
+      const margemUn = venda - custo;
+      const pct = venda ? (margemUn / venda) * 100 : 0;
+
+      const qtdAp = ap.filter(a => Number(a.vacina_id) === Number(v.id)).reduce((s, a) => s + Number(a.quantidade || 1), 0);
+      const qtdRt = rt.filter(r => Number(r.vacina_id) === Number(v.id)).reduce((s, r) => s + Number(r.quantidade || 1), 0);
+      const vendidas = qtdAp + qtdRt;
+
+      const receita = ap.filter(a => Number(a.vacina_id) === Number(v.id)).reduce((s, a) => s + Number(a.valor || 0), 0)
+                    + rt.filter(r => Number(r.vacina_id) === Number(v.id)).reduce((s, r) => s + Number(r.valor || 0), 0);
+      const custoVendido = custo * vendidas;
+      const lucroReal = receita - custoVendido;
+      const emEstoque = Number(v.stock || 0);
+      const lucroPot = margemUn * emEstoque;
+
+      totalCusto += custoVendido;
+      totalReceita += receita;
+
+      const forn = (typeof fornecedores !== 'undefined' ? fornecedores : []).find(f =>
+        (v.fornecedor_id && Number(v.fornecedor_id) === Number(f.id)) ||
+        (v.fornecedor_cnpj && soDigitos(v.fornecedor_cnpj) === soDigitos(f.cnpj))
+      );
+      const nomeForn = forn ? forn.nome : (v.fornecedor || '—');
+
+      const semCusto = !(custo > 0);
+      let pill = '<span class="lc-pill ruim">sem custo</span>';
+      if (!semCusto && venda > 0) {
+        pill = pct >= 40 ? '<span class="lc-pill ok">saudável</span>'
+             : pct >= 20 ? '<span class="lc-pill alerta">atenção</span>'
+             : '<span class="lc-pill ruim">baixa</span>';
+      }
+
+      return '<tr>' +
+        '<td><strong>' + esc(v.nome || '') + '</strong>' +
+          (v.lote ? '<div class="lc-sem">Lote ' + esc(v.lote) + (v.validade ? ' · val. ' + fmtDataBR(v.validade) : '') + '</div>' : '') + '</td>' +
+        '<td>' + esc(nomeForn) + '</td>' +
+        '<td style="text-align:right">' + (custo ? fmtBR(custo) : '<span class="lc-sem">—</span>') + '</td>' +
+        '<td style="text-align:right">' + (venda ? fmtBR(venda) : '<span class="lc-sem">—</span>') + '</td>' +
+        '<td style="text-align:right" class="' + (!semCusto && margemUn >= 0 ? 'lc-pos' : 'lc-neg') + '">' + (semCusto ? '—' : fmtBR(margemUn)) + '</td>' +
+        '<td style="text-align:right">' + (semCusto ? pill : pct.toFixed(1).replace('.', ',') + '% ' + pill) + '</td>' +
+        '<td style="text-align:right">' + vendidas + '</td>' +
+        '<td style="text-align:right" class="' + (lucroReal >= 0 ? 'lc-pos' : 'lc-neg') + '">' + (semCusto && vendidas ? '—' : fmtBR(lucroReal)) + '</td>' +
+        '<td style="text-align:right">' + emEstoque + '</td>' +
+        '<td style="text-align:right">' + (semCusto ? '—' : fmtBR(lucroPot)) + '</td>' +
+      '</tr>';
+    });
+
+    tbody.innerHTML = linhas.length ? linhas.join('')
+      : '<tr><td colspan="10"><div class="empty-state"><div class="empty-icon">📈</div><p>Cadastre o preço de custo dos lotes para ver a análise.</p></div></td></tr>';
+
+    const lucro = totalReceita - totalCusto;
+    const margemMedia = totalReceita ? (lucro / totalReceita) * 100 : 0;
+    const elCusto = document.getElementById('lc-custo');
+    const elRec = document.getElementById('lc-receita');
+    const elLucro = document.getElementById('lc-lucro');
+    const elMargem = document.getElementById('lc-margem');
+    if (elCusto) elCusto.textContent = fmtBR(totalCusto);
+    if (elRec) elRec.textContent = fmtBR(totalReceita);
+    if (elLucro) {
+      elLucro.textContent = fmtBR(lucro);
+      elLucro.className = 'lc-kpi-value ' + (lucro >= 0 ? 'lc-pos' : 'lc-neg');
+    }
+    if (elMargem) elMargem.textContent = totalReceita ? margemMedia.toFixed(1).replace('.', ',') + '%' : '—';
+  }
+
+  function imprimirLucro() {
+    const de = document.getElementById('lc-de')?.value || '';
+    const ate = document.getElementById('lc-ate')?.value || '';
+    const tabela = document.getElementById('tabela-lucro');
+    if (!tabela) return;
+    const win = window.open('', '_blank', 'width=980,height=760');
+    if (!win) return;
+    const css = 'body{font-family:Arial,Helvetica,sans-serif;padding:24px;color:#222}' +
+      'h1{font-size:19px;margin:0 0 4px}.sub{font-size:12px;color:#666;margin-bottom:16px}' +
+      'table{width:100%;border-collapse:collapse;font-size:11.5px}' +
+      'th{background:#f4f4f5;text-align:left;padding:6px;border-bottom:2px solid #ddd;text-transform:uppercase;font-size:10px;letter-spacing:.04em}' +
+      'td{padding:6px;border-bottom:1px solid #eee}' +
+      '.r{text-align:right}.pos{color:#15803d;font-weight:700}.neg{color:#b91c1c;font-weight:700}' +
+      '@media print{.noprint{display:none}}';
+    let html = '<html><head><meta charset="utf-8"><title>Análise de lucro</title><style>' + css + '</style></head><body>';
+    html += '<h1>Análise de lucro — Previmune</h1>';
+    html += '<div class="sub">Período: ' + (de ? fmtDataBR(de) : 'início') + ' a ' + (ate ? fmtDataBR(ate) : 'hoje') + ' · Emitido em ' + new Date().toLocaleString('pt-BR') + '</div>';
+    html += tabela.outerHTML;
+    html += '<p style="font-size:10.5px;color:#777;margin-top:14px">Lucro realizado = (venda − custo) × doses aplicadas/retiradas. Lucro potencial = margem × doses em estoque.</p>';
+    html += '<div class="noprint" style="margin-top:18px"><button onclick="window.print()" style="padding:10px 18px;border:none;border-radius:8px;background:#e76b1f;color:#fff;font-weight:700;cursor:pointer">Imprimir</button></div>';
+    html += '</body></html>';
+    win.document.write(html);
+    win.document.close();
+  }
+  // ===== CONSULTA DE CNPJ (Receita Federal via BrasilAPI) =====
+  function fmtTelefoneBR(tel) {
+    const d = soDigitos(tel);
+    if (d.length === 11) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 7) + '-' + d.slice(7);
+    if (d.length === 10) return '(' + d.slice(0, 2) + ') ' + d.slice(2, 6) + '-' + d.slice(6);
+    return tel || '';
+  }
+
+  function preencherFornecedorPorCNPJ(d) {
+    const set = (id, valor) => {
+      const el = document.getElementById(id);
+      if (el && valor) el.value = valor;
+    };
+    const fantasia = (d.nome_fantasia || '').trim();
+    const razao = (d.razao_social || d.nome || '').trim();
+    set('fn-razao', razao);
+    set('fn-nome', fantasia || razao);
+    set('fn-telefone', fmtTelefoneBR(d.ddd_telefone_1 || d.telefone || ''));
+    set('fn-email', (d.email || '').toLowerCase());
+
+    const partes = [];
+    if (d.logradouro) partes.push(d.logradouro + (d.numero ? ', ' + d.numero : ''));
+    if (d.bairro) partes.push(d.bairro);
+    if (d.municipio) partes.push(d.municipio + (d.uf ? '/' + d.uf : ''));
+    if (d.cep) partes.push('CEP ' + String(d.cep).replace(/(\d{5})(\d{3})/, '$1-$2'));
+    set('fn-endereco', partes.join(' - '));
+  }
+
+  async function buscarCNPJFornecedor() {
+    const inp = document.getElementById('fn-cnpj');
+    const status = document.getElementById('fn-cnpj-status');
+    const btn = document.getElementById('fn-btn-buscar-cnpj');
+    if (!inp) return;
+
+    const cnpj = soDigitos(inp.value);
+    const setStatus = (txt, cor) => {
+      if (!status) return;
+      status.textContent = txt;
+      status.style.color = cor || '#71717a';
+    };
+
+    if (cnpj.length !== 14) {
+      setStatus('Informe os 14 dígitos do CNPJ.', '#dc2626');
+      toast('CNPJ incompleto: precisa de 14 dígitos.', 'warning');
+      inp.focus();
+      return;
+    }
+
+    const rotuloOriginal = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+    setStatus('Consultando a Receita Federal...', '#71717a');
+
+    try {
+      const resp = await fetch('https://brasilapi.com.br/api/cnpj/v1/' + cnpj);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const dados = await resp.json();
+      if (dados && dados.message) throw new Error(dados.message);
+      if (!dados || !(dados.razao_social || dados.nome_fantasia)) throw new Error('CNPJ não retornou dados');
+      preencherFornecedorPorCNPJ(dados);
+      const situacao = dados.descricao_situacao_cadastral ? ' · ' + dados.descricao_situacao_cadastral : '';
+      setStatus('✅ ' + (dados.razao_social || 'Empresa encontrada') + situacao, '#16a34a');
+      toast('Dados do CNPJ preenchidos automaticamente.', 'success');
+    } catch (e1) {
+      try {
+        const resp2 = await fetch('https://receitaws.com.br/v1/cnpj/' + cnpj);
+        const d2 = await resp2.json();
+        if (!d2 || d2.status === 'ERROR' || !d2.nome) throw new Error((d2 && d2.message) || 'CNPJ não encontrado');
+        preencherFornecedorPorCNPJ({
+          razao_social: d2.nome, nome_fantasia: d2.fantasia,
+          logradouro: d2.logradouro, numero: d2.numero, bairro: d2.bairro,
+          municipio: d2.municipio, uf: d2.uf, cep: d2.cep,
+          ddd_telefone_1: d2.telefone, email: d2.email,
+          descricao_situacao_cadastral: d2.situacao
+        });
+        setStatus('✅ ' + (d2.nome || 'Empresa encontrada'), '#16a34a');
+        toast('Dados do CNPJ preenchidos automaticamente.', 'success');
+      } catch (e2) {
+        setStatus('❌ Não consegui consultar agora. Preencha os dados manualmente.', '#dc2626');
+        toast('Consulta de CNPJ indisponível. Preencha manualmente.', 'warning');
+      }
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = rotuloOriginal; }
+    }
+  }
+
+  // Consulta rápida a partir do cadastro de vacina (preenche só o nome do fornecedor)
+  async function buscarCNPJVacina(prefixo) {
+    const idCnpj = prefixo === 'edit' ? 'edit_vacina_fornecedor_cnpj' : 'novo_vacina_fornecedor_cnpj';
+    const idNome = prefixo === 'edit' ? 'edit_vacina_fornecedor' : 'novo_vacina_fornecedor';
+    const cnpj = soDigitos(document.getElementById(idCnpj)?.value || '');
+    if (cnpj.length !== 14) { toast('CNPJ incompleto: precisa de 14 dígitos.', 'warning'); return; }
+    try {
+      const resp = await fetch('https://brasilapi.com.br/api/cnpj/v1/' + cnpj);
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      const d = await resp.json();
+      const nome = (d.nome_fantasia || d.razao_social || '').trim();
+      if (nome) document.getElementById(idNome).value = nome;
+      const jaTem = fornecedores.some(f => soDigitos(f.cnpj) === cnpj);
+      toast(jaTem ? 'Fornecedor já cadastrado e vinculado.' : (nome || 'CNPJ localizado') + ' — cadastre em Fornecedores para vincular.', jaTem ? 'success' : 'warning');
+      if (typeof vincularFornecedorPorCnpj === 'function') vincularFornecedorPorCnpj(prefixo);
+    } catch (e) {
+      toast('Não consegui consultar o CNPJ agora.', 'warning');
+    }
+  }
+
+  // =============== FIM FORNECEDORES / LUCRO ===============
+
   // ===== FIM LOG DE AUDITORIA =====
 
+
+
+  // ===== SENHA DO ESTOQUE + RASTREABILIDADE =====
+  // Hash SHA-256 da senha que autoriza mexer no estoque.
+  // Senha atual: previmune2026  (para trocar, veja o LEIA-ME)
+  const SENHA_ESTOQUE_HASH = 'd698d9f53d5acc1b2606f17ddb973f584eedb5eeca8871dc4cc98f53152a4f02';
+  let _senhaResolver = null;
+
+  async function sha256Hex(txt) {
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(txt)));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    } catch (e) {
+      console.warn('SHA-256 indisponível:', e);
+      return null;
+    }
+  }
+
+  function fecharSenhaEstoque(ok) {
+    const m = document.getElementById('modal-senha-estoque');
+    if (m) m.classList.remove('open');
+    const r = _senhaResolver; _senhaResolver = null;
+    if (r) r(!!ok);
+  }
+
+  async function tentarSenhaEstoque() {
+    const inp = document.getElementById('senha-estoque-input');
+    const erro = document.getElementById('senha-estoque-erro');
+    const h = await sha256Hex(inp.value || '');
+    if (!h) {
+      erro.textContent = 'Este navegador não permite validar a senha aqui. Use o site em https.';
+      erro.style.display = 'block';
+      return;
+    }
+    if (h === SENHA_ESTOQUE_HASH) { fecharSenhaEstoque(true); return; }
+    erro.textContent = 'Senha incorreta. A alteração não foi aplicada.';
+    erro.style.display = 'block';
+    inp.value = '';
+    inp.focus();
+  }
+
+  function pedirSenhaEstoque(motivo) {
+    return new Promise((resolve) => {
+      const modal = document.getElementById('modal-senha-estoque');
+      if (!modal) { resolve(false); return; }
+      _senhaResolver = resolve;
+      document.getElementById('senha-estoque-motivo').textContent = motivo || 'Confirme a senha para alterar o estoque.';
+      document.getElementById('senha-estoque-erro').style.display = 'none';
+      const inp = document.getElementById('senha-estoque-input');
+      inp.value = '';
+      modal.classList.add('open');
+      setTimeout(() => { try { inp.focus(); } catch (e) {} }, 60);
+      inp.onkeydown = (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); tentarSenhaEstoque(); }
+        if (e.key === 'Escape') { e.preventDefault(); fecharSenhaEstoque(false); }
+      };
+    });
+  }
+
+  // Registra cada variação de estoque no log de auditoria já existente
+  async function registrarMovimentoEstoque(d) {
+    const anterior = Number(d.anterior) || 0;
+    const novo = Number(d.novo) || 0;
+    await registrarAuditoria(
+      'ESTOQUE', 'vacinas', d.vacina_id || '',
+      { stock: anterior, vacina: d.vacina_nome || '', lote: d.lote || null },
+      {
+        stock: novo,
+        delta: novo - anterior,
+        vacina: d.vacina_nome || '',
+        lote: d.lote || null,
+        tipo: d.tipo || 'ajuste',
+        motivo: d.motivo || null,
+        origem: d.origem || 'painel'
+      }
+    );
+  }
+
+  // ===== HISTÓRICO DE MOVIMENTAÇÕES =====
+  let _movEstoque = [];
+
+  async function fetchMovimentosEstoque() {
+    const tbody = document.querySelector('#tabela-mov-estoque tbody');
+    if (!tbody) return;
+    try {
+      if (!db) throw new Error('sem conexão');
+      const { data, error } = await db.from('auditoria_log')
+        .select('*').eq('acao', 'ESTOQUE')
+        .order('data_hora', { ascending: false }).limit(80);
+      if (error) throw error;
+      _movEstoque = data || [];
+    } catch (e) {
+      console.warn('Histórico de estoque:', e);
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🔒</div><p>Não foi possível carregar o histórico agora.</p></div></td></tr>';
+      return;
+    }
+    renderMovimentosEstoque();
+  }
+
+  function _parseJson(txt) {
+    if (!txt) return {};
+    try { return typeof txt === 'string' ? JSON.parse(txt) : txt; } catch (e) { return {}; }
+  }
+
+  function renderMovimentosEstoque() {
+    const tbody = document.querySelector('#tabela-mov-estoque tbody');
+    if (!tbody) return;
+    if (!_movEstoque.length) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty-state"><div class="empty-icon">🕓</div><p>Nenhuma movimentação registrada ainda.</p></div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = _movEstoque.map(m => {
+      const antes = _parseJson(m.dados_antes);
+      const depois = _parseJson(m.dados_depois);
+      const de = Number(antes.stock || 0);
+      const para = Number(depois.stock || 0);
+      const delta = para - de;
+      const tipo = (depois.tipo || 'ajuste').toLowerCase();
+      const sinal = delta > 0 ? '+' : '';
+      const cor = delta > 0 ? 'mov-pos' : (delta < 0 ? 'mov-neg' : '');
+      const quando = m.data_hora ? new Date(m.data_hora) : null;
+      const hora = quando ? quando.toLocaleDateString('pt-BR') + ' ' + quando.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '—';
+      const nome = depois.vacina || antes.vacina || '—';
+      const lote = depois.lote || antes.lote || '—';
+      const motivo = depois.motivo ? esc(depois.motivo) : (tipo === 'saida' ? 'Baixa automática' : '—');
+      return '<tr>' +
+        '<td><span class="mov-hora">' + esc(hora) + '</span></td>' +
+        '<td><strong>' + esc(nome) + '</strong></td>' +
+        '<td style="font-family:monospace;font-size:0.8rem">' + esc(lote) + '</td>' +
+        '<td><span class="mov-tipo ' + tipo + '">' + esc(tipo) + '</span></td>' +
+        '<td><span class="mov-delta ' + cor + '">' + de + ' → ' + para + ' (' + sinal + delta + ')</span></td>' +
+        '<td><div class="mov-motivo">' + motivo + '</div><div class="mov-user">👤 ' + esc(m.operador || 'sistema') + '</div></td>' +
+      '</tr>';
+    }).join('');
+  }
+  // ===== FIM SENHA + RASTREABILIDADE =====
 
   // ===== LOGIN / LOGOUT =====
   async function fazerLogin() {
@@ -3640,6 +4547,7 @@ console.log('Previmune v2805-1152 carregado');
     'pacientes':       { id: 'page-pacientes',        title: 'Pacientes' },
     'novo-paciente':   { id: 'page-novo-paciente',    title: 'Novo Paciente' },
     'aplicacoes':      { id: 'page-aplicacoes',       title: 'Aplicações' },
+    'fornecedores':    { id: 'page-fornecedores',      title: 'Fornecedores' },
     'auditoria':       { id: 'page-auditoria',         title: 'Log de Auditoria' },
     'nova-aplicacao':  { id: 'page-nova-aplicacao',   title: 'Registrar Aplicação' },
     'estoque':         { id: 'page-estoque',          title: 'Estoque de Vacinas' },
@@ -3680,6 +4588,9 @@ console.log('Previmune v2805-1152 carregado');
     // on enter page actions
     if (page === 'jornada-vacinacao') { /* reset dropdown */ document.getElementById('jornada-dropdown').style.display='none'; }
     if (page === 'nova-aplicacao') { populatePacienteSelect(); populateVacinaSelect(); populateProfissionalSelect(); setDefaultDate(); }
+    if (page === 'fornecedores') { fetchFornecedores(); }
+    if (page === 'relatorios') { renderLucro(); }
+    if (page === 'estoque') { fetchMovimentosEstoque(); }
     if (page === 'profissionais') { fetchProfissionais(); }
     if (page === 'usuarios') { fetchUsuarios(); }
     if (page === 'app-mobile') { fetchAppMobile(); }
@@ -4769,8 +5680,18 @@ console.log('Previmune v2805-1152 carregado');
     const fabricante_pni = document.getElementById('novo_vacina_fabricante_pni').value.trim();
     if (!nome) { toast('Informe o nome da vacina.', 'warning'); return; }
     try {
-      const { error } = await db.from('vacinas').insert([{ nome, lote, validade: validade||null, stock, preco: preco||null, fornecedor: fornecedor||null, nota_fiscal: nota_fiscal||null, data_entrada: data_entrada||null, codigo_ms: codigo_ms||null, fabricante_pni: fabricante_pni||null }]);
+      if (Number(stock) > 0) {
+        const autorizado = await pedirSenhaEstoque('Lançar entrada de ' + Number(stock) + ' dose(s) de "' + nome + '" no estoque.');
+        if (!autorizado) { toast('Entrada cancelada: senha do estoque não confirmada.', 'warning'); return; }
+      }
+      const cnpjForn = (document.getElementById('novo_vacina_fornecedor_cnpj')?.value || '').trim();
+      const custo = Number(document.getElementById('novo_vacina_custo')?.value || 0) || null;
+      const fornObj = fornecedores.find(f => soDigitos(f.cnpj) === soDigitos(cnpjForn));
+      const { error } = await db.from('vacinas').insert([{ nome, lote, validade: validade||null, stock, preco: preco||null, fornecedor: fornecedor||null, fornecedor_cnpj: cnpjForn || null, fornecedor_id: fornObj ? fornObj.id : null, preco_custo: custo, nota_fiscal: nota_fiscal||null, data_entrada: data_entrada||null, codigo_ms: codigo_ms||null, fabricante_pni: fabricante_pni||null }]);
       if (error) throw error;
+      if (Number(stock) > 0) {
+        await registrarMovimentoEstoque({ vacina_nome: nome, lote, tipo: 'entrada', anterior: 0, novo: Number(stock), motivo: 'Cadastro de novo lote' });
+      }
       toast('Vacina adicionada ao estoque!', 'success');
       ['novo_vacina_nome','novo_vacina_lote','novo_vacina_validade','novo_vacina_preco','novo_vacina_fornecedor','novo_vacina_nf','novo_vacina_entrada','novo_vacina_codigo_ms','novo_vacina_fabricante_pni'].forEach(id => document.getElementById(id).value = '');
       document.getElementById('novo_vacina_stock').value = 0;
@@ -4813,9 +5734,23 @@ console.log('Previmune v2805-1152 carregado');
     const codigo_ms = document.getElementById('edit_vacina_codigo_ms').value.trim();
     const fabricante_pni = document.getElementById('edit_vacina_fabricante_pni').value.trim();
     if (!nome) { toast('Informe o nome.', 'warning'); return; }
+    const vacinaAtual = vacinas.find(x => Number(x.id) === Number(id));
+    const stockAnterior = Number(vacinaAtual?.stock || 0);
+    const mudouQuantidade = stock !== stockAnterior;
+    if (mudouQuantidade) {
+      const autorizado = await pedirSenhaEstoque('Alterar o estoque de "' + nome + '" de ' + stockAnterior + ' para ' + stock + ' doses.');
+      if (!autorizado) { toast('Alteração cancelada: senha do estoque não confirmada.', 'warning'); return; }
+    }
     try {
       const { error } = await db.from('vacinas').update({ nome, lote, validade: validade||null, stock, preco: preco||null, fornecedor: fornecedor||null, nota_fiscal: nota_fiscal||null, data_entrada: data_entrada||null, codigo_ms: codigo_ms||null, fabricante_pni: fabricante_pni||null }).match({ id: Number(id) });
       if (error) throw error;
+      if (mudouQuantidade) {
+        await registrarMovimentoEstoque({
+          vacina_id: Number(id), vacina_nome: nome, lote,
+          tipo: 'ajuste', anterior: stockAnterior, novo: stock,
+          motivo: 'Ajuste manual no cadastro do lote'
+        });
+      }
       toast('Vacina atualizada!', 'success');
       fecharModalEditarVacina();
       await fetchVacinas();
@@ -5021,6 +5956,11 @@ console.log('Previmune v2805-1152 carregado');
         const novoStock = Number(v.stock||0) - quantidade;
         const { error: e2 } = await db.from('vacinas').update({ stock: novoStock }).match({ id: vacina_id });
         if (e2) throw e2;
+        await registrarMovimentoEstoque({
+          vacina_id: vacina_id, vacina_nome: v.nome, lote: v.lote,
+          tipo: 'saida', anterior: Number(v.stock||0), novo: novoStock,
+          motivo: 'Baixa por aplicação registrada', origem: 'aplicacao'
+        });
       }
 
       toast('Aplicação registrada e estoque atualizado!', 'success');
@@ -5812,10 +6752,17 @@ console.log('Previmune v2805-1152 carregado');
       }]);
       if (error) throw error;
 
-      // Baixar estoque
+      // Baixar estoque (exige senha: altera quantidade)
       if (v) {
+        const autorizado = await pedirSenhaEstoque('Registrar descarte de ' + quantidade + ' dose(s) de "' + (v.nome||'') + '" (estoque atual: ' + Number(v.stock||0) + ').');
+        if (!autorizado) { toast('Descarte cancelado: senha do estoque não confirmada.', 'warning'); return; }
         const novoStock = Math.max(0, Number(v.stock||0) - quantidade);
         await db.from('vacinas').update({ stock: novoStock }).match({ id: Number(vacina_id) });
+        await registrarMovimentoEstoque({
+          vacina_id: Number(vacina_id), vacina_nome: v.nome, lote: v.lote,
+          tipo: 'descarte', anterior: Number(v.stock||0), novo: novoStock,
+          motivo: 'Descarte registrado' + (motivo ? ': ' + motivo : '')
+        });
       }
 
       toast(`✅ Descarte de ${quantidade} doses registrado com sucesso!`, 'success');
@@ -7240,6 +8187,11 @@ console.log('Previmune v2805-1152 carregado');
       const novoStock = Number(v.stock||0) - quantidade;
       const { error: e2 } = await db.from('vacinas').update({ stock: novoStock }).match({ id: vacina_id });
       if (e2) throw e2;
+      await registrarMovimentoEstoque({
+        vacina_id: vacina_id, vacina_nome: v.nome, lote: v.lote,
+        tipo: 'saida', anterior: Number(v.stock||0), novo: novoStock,
+        motivo: 'Baixa por retirada de vacina', origem: 'retirada'
+      });
 
       ultimaRetirada = { ...payload, id: inserted?.id };
       fecharModalRetirada();
