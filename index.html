@@ -1041,6 +1041,34 @@
       #page-estoque .mov-motivo{ font-size: 11.5px; color: #71717a; }
       #page-estoque .mov-hora{ font-size: 12px; color: #52525b; font-variant-numeric: tabular-nums; }
     </style>
+    <style id="css-ocultar-valores">
+      #btn-ocultar-valores {
+        background: #fff; border: 1px solid var(--gray-200); border-radius: 8px;
+        padding: 7px 11px; font-size: 15px; line-height: 1; cursor: pointer;
+        transition: all .15s ease; box-shadow: var(--shadow-sm);
+      }
+      #btn-ocultar-valores:hover { border-color: var(--orange); background: var(--orange-50); }
+      #btn-ocultar-valores.ativo { background: var(--orange); border-color: var(--orange); }
+      body.valores-ocultos .valor-oculto {
+        color: transparent !important;
+        position: relative;
+        white-space: nowrap;
+        user-select: none;
+      }
+      body.valores-ocultos .valor-oculto::after {
+        content: 'R$ ••••';
+        position: absolute;
+        left: 0;
+        top: 0;
+        color: var(--gray-500);
+        font-weight: 700;
+        letter-spacing: .5px;
+      }
+      @media print {
+        body.valores-ocultos .valor-oculto { color: inherit !important; }
+        body.valores-ocultos .valor-oculto::after { content: none !important; }
+      }
+    </style>
 </head>
 <body>
 
@@ -1182,6 +1210,10 @@
         <button class="nav-item" onclick="navTo('guia-vacinal')">
           <span class="icon">📖</span> Guia Vacinal
         </button>
+        <button class="nav-item" onclick="navTo('eapv')">
+          <span class="icon">⚠️</span> EAPV
+          <span class="badge-count" id="nav-count-eapv">—</span>
+        </button>
       </div>
     </div>
     <div class="nav-section nav-admin-only" style="display:none">
@@ -1223,6 +1255,7 @@
   <div class="topbar">
     <div class="topbar-title" id="topbar-title">Dashboard</div>
     <div class="topbar-right">
+      <button class="btn-refresh" id="btn-ocultar-valores" onclick="alternarValores()" title="Ocultar valores">👁️</button>
       <button class="btn-refresh" onclick="fetchAll()">
         🔄 Atualizar
       </button>
@@ -2915,6 +2948,19 @@
     </div>
 
     <!-- ===== PAGE: NOVA VACINA ===== -->
+    <style id="css-form-vacina-v7">
+      #page-nova-vacina .vf-bloco { border:1px solid #ececef; border-radius:14px; padding:16px 16px 4px; margin-bottom:14px; background:#fdfdfe; }
+      #page-nova-vacina .vf-bloco-tit { font-size:11px; font-weight:800; letter-spacing:.08em; text-transform:uppercase; color:#71717a; margin-bottom:12px; }
+      #page-nova-vacina .vf-busca { display:flex; gap:8px; align-items:stretch; }
+      #page-nova-vacina .vf-busca .form-control { flex:1; }
+      #page-nova-vacina .vf-busca .btn { padding:0 14px; white-space:nowrap; }
+      #page-nova-vacina .vf-status { font-size:11.5px; margin-top:5px; line-height:1.35; }
+      #page-nova-vacina .vf-margem { display:flex; align-items:center; min-height:42px; padding:8px 14px; border-radius:10px; background:#f4f4f5; border:1px dashed #d4d4d8; font-weight:800; font-size:15px; color:#71717a; }
+      #page-nova-vacina .vf-margem.ok { background:#f0fdf4; border-color:#bbf7d0; color:#15803d; }
+      #page-nova-vacina .vf-margem.ruim { background:#fef2f2; border-color:#fecaca; color:#b91c1c; }
+      #page-nova-vacina .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+      @media (max-width:820px){ #page-nova-vacina .grid-3 { grid-template-columns:1fr; } }
+    </style>
     <div id="page-nova-vacina" class="page">
       <div style="max-width:560px">
         <div class="card">
@@ -2925,71 +2971,88 @@
             </div>
           </div>
           <div class="card-body">
-            <div class="form-group">
-              <label class="form-label">Nome da Vacina <span class="req">*</span></label>
-              <input class="form-control" id="novo_vacina_nome" placeholder="Ex: Influenza Quadrivalente" oninput="buscarVacinaRNDS(this.value)" autocomplete="off">
+            <div class="vf-bloco">
+              <div class="vf-bloco-tit">Lote e quantidade</div>
+              <div class="form-group">
+                <label class="form-label">Nome da Vacina <span class="req">*</span></label>
+                <input class="form-control" id="novo_vacina_nome" placeholder="Ex: Influenza Quadrivalente" oninput="buscarVacinaRNDS(this.value)" autocomplete="off">
                 <div id="vacina_rnds_dropdown" style="position:relative;z-index:9999;display:none;max-height:250px;overflow-y:auto;background:#fff;border:1px solid #ddd;border-radius:8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);margin-top:4px"></div>
                 <div style="font-size:0.72rem;color:#888;margin-top:4px">💡 Digite o nome para buscar automaticamente Código MS e Fabricante PNI</div>
-            </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label">Lote</label>
-                <input class="form-control" id="novo_vacina_lote" placeholder="Ex: LT2024-001">
               </div>
-              <div class="form-group">
-                <label class="form-label">Validade</label>
-                <input class="form-control" id="novo_vacina_validade" type="date">
-              </div>
-            </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label">Quantidade</label>
-                <input class="form-control" id="novo_vacina_stock" type="number" min="0" value="0">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Preço de Venda (R$)</label>
-                <input class="form-control" id="novo_vacina_preco" type="number" min="0" step="0.01" placeholder="0.00">
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label">Lote</label>
+                  <input class="form-control" id="novo_vacina_lote" placeholder="Ex: LT2024-001">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Validade</label>
+                  <input class="form-control" id="novo_vacina_validade" type="date">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Quantidade</label>
+                  <input class="form-control" id="novo_vacina_stock" type="number" min="0" value="0">
+                </div>
               </div>
             </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label">Fornecedor</label>
-                <input class="form-control" id="novo_vacina_fornecedor" placeholder="Ex: Sanofi, Pfizer..." list="lista-fornecedores" oninput="vincularFornecedorPorNome('novo')">
-                <datalist id="lista-fornecedores"></datalist>
+
+            <div class="vf-bloco">
+              <div class="vf-bloco-tit">Compra e fornecedor</div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Fornecedor</label>
+                  <input class="form-control" id="novo_vacina_fornecedor" placeholder="Ex: Sanofi, Pfizer..." list="lista-fornecedores" oninput="vincularFornecedorPorNome('novo')">
+                  <datalist id="lista-fornecedores"></datalist>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">CNPJ do fornecedor</label>
+                  <div class="vf-busca">
+                    <input class="form-control" id="novo_vacina_fornecedor_cnpj" placeholder="00.000.000/0000-00" maxlength="18" oninput="mascaraCNPJ(this); vincularFornecedorPorCnpj('novo')">
+                    <button type="button" class="btn btn-ghost btn-sm" id="novo_cnpj_buscar" onclick="buscarCnpjNaVacina('novo')" title="Buscar dados do CNPJ na Receita">🔍</button>
+                  </div>
+                  <div id="novo_cnpj_status" class="vf-status"></div>
+                </div>
               </div>
-              <div class="form-group">
-                <label class="form-label">CNPJ do fornecedor</label>
-                <input class="form-control" id="novo_vacina_fornecedor_cnpj" placeholder="00.000.000/0000-00" maxlength="18" oninput="mascaraCNPJ(this); vincularFornecedorPorCnpj('novo')">
+              <div class="grid-3">
+                <div class="form-group">
+                  <label class="form-label">Preço de Custo (R$)</label>
+                  <input class="form-control" id="novo_vacina_custo" type="number" min="0" step="0.01" placeholder="0.00" oninput="previewMargem('novo')">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Data de Entrada</label>
+                  <input class="form-control" id="novo_vacina_entrada" type="date">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Nota Fiscal</label>
+                  <input class="form-control" id="novo_vacina_nf" placeholder="Ex: NF-2024-001">
+                </div>
               </div>
             </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label">Preço de Custo (R$)</label>
-                <input class="form-control" id="novo_vacina_custo" type="number" min="0" step="0.01" placeholder="0.00" oninput="previewMargem('novo')">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Margem</label>
-                <div class="form-control" id="novo_vacina_margem" style="background:var(--gray-50);font-weight:700;color:var(--gray-500)">—</div>
-              </div>
-            </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label">Data de Entrada</label>
-                <input class="form-control" id="novo_vacina_entrada" type="date">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Nota Fiscal</label>
-                <input class="form-control" id="novo_vacina_nf" placeholder="Ex: NF-2024-001">
+
+            <div class="vf-bloco">
+              <div class="vf-bloco-tit">Venda e margem</div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Preço de Venda (R$)</label>
+                  <input class="form-control" id="novo_vacina_preco" type="number" min="0" step="0.01" placeholder="0.00" oninput="previewMargem('novo')">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Margem</label>
+                  <div class="vf-margem" id="novo_vacina_margem">—</div>
+                </div>
               </div>
             </div>
-            <div class="grid-2">
-              <div class="form-group">
-                <label class="form-label">Código MS (RNDS) <span title="Código do imunobiológico no PNI/RNDS" style="cursor:help">ℹ️</span></label>
-                <input class="form-control" id="novo_vacina_codigo_ms" placeholder="Ex: 98, 86, 88...">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Fabricante PNI (RNDS) <span title="Código BRFabricantePNI" style="cursor:help">ℹ️</span></label>
-                <input class="form-control" id="novo_vacina_fabricante_pni" placeholder="Ex: 30587">
+
+            <div class="vf-bloco">
+              <div class="vf-bloco-tit">Dados para a RNDS</div>
+              <div class="grid-2">
+                <div class="form-group">
+                  <label class="form-label">Código MS (RNDS) <span title="Código do imunobiológico no PNI/RNDS" style="cursor:help">ℹ️</span></label>
+                  <input class="form-control" id="novo_vacina_codigo_ms" placeholder="Ex: 98, 86, 88...">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Fabricante PNI (RNDS) <span title="Código BRFabricantePNI" style="cursor:help">ℹ️</span></label>
+                  <input class="form-control" id="novo_vacina_fabricante_pni" placeholder="Ex: 30587">
+                </div>
               </div>
             </div>
             <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:4px">
@@ -3020,6 +3083,60 @@
               </tr>
             </thead>
             <tbody id="tbody-descartes"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== PAGE: EAPV / FARMACOVIGILÂNCIA ===== -->
+    <div id="page-eapv" class="page">
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-header">
+          <div>
+            <div class="card-title">⚠️ Eventos Adversos Pós-Vacinação (EAPV)</div>
+            <div class="card-subtitle">RDC 197/2017, Art. 15 — registro, investigação e notificação de EAPV e erros de vacinação</div>
+          </div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-ghost" onclick="fetchEAPV()">🔄 Atualizar</button>
+            <button class="btn btn-primary" onclick="abrirModalEAPV(null)">➕ Registrar EAPV</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div id="eapv-kpis" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:4px"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <div class="card-title">Registros de EAPV</div>
+            <div class="card-subtitle" id="eapv-subtotal">—</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input class="form-control" id="eapv-busca" placeholder="🔍 Buscar paciente, vacina ou lote..." style="max-width:280px" oninput="renderEAPV()">
+            <select class="form-control" id="eapv-filtro-gravidade" style="max-width:170px" onchange="renderEAPV()">
+              <option value="">Todas as gravidades</option>
+              <option value="Grave">Grave</option>
+              <option value="Moderado">Moderado</option>
+              <option value="Leve">Leve</option>
+            </select>
+            <select class="form-control" id="eapv-filtro-status" style="max-width:170px" onchange="renderEAPV()">
+              <option value="">Todos os status</option>
+              <option value="Aberto">Aberto</option>
+              <option value="Em investigação">Em investigação</option>
+              <option value="Notificado">Notificado</option>
+              <option value="Encerrado">Encerrado</option>
+            </select>
+          </div>
+        </div>
+        <div class="scroll-table">
+          <table class="data-table" id="tabela-eapv">
+            <thead>
+              <tr>
+                <th>Data do evento</th><th>Paciente</th><th>Vacina / Lote</th><th>Gravidade</th><th>Notificação</th><th>Status</th><th>Ações</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-eapv"></tbody>
           </table>
         </div>
       </div>
@@ -3848,6 +3965,56 @@ console.log('Previmune v2805-1152 carregado');
     }
   }
 
+
+  async function buscarCnpjNaVacina(prefixo) {
+    const idCnpj = prefixo === 'edit' ? 'edit_vacina_fornecedor_cnpj' : 'novo_vacina_fornecedor_cnpj';
+    const idNome = prefixo === 'edit' ? 'edit_vacina_fornecedor' : 'novo_vacina_fornecedor';
+    const idStatus = prefixo === 'edit' ? 'edit_cnpj_status' : 'novo_cnpj_status';
+    const inp = document.getElementById(idCnpj);
+    const status = document.getElementById(idStatus);
+    const btn = document.getElementById(prefixo === 'edit' ? 'edit_cnpj_buscar' : 'novo_cnpj_buscar');
+    if (!inp) return;
+
+    const cnpj = soDigitos(inp.value);
+    const setStatus = (t, cor) => { if (status) { status.textContent = t; status.style.color = cor || '#71717a'; } };
+    if (cnpj.length !== 14) {
+      setStatus('Informe os 14 dígitos do CNPJ.', '#dc2626');
+      toast('CNPJ incompleto: precisa de 14 dígitos.', 'warning');
+      inp.focus();
+      return;
+    }
+    const rotulo = btn ? btn.textContent : '';
+    if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+    setStatus('Consultando a Receita Federal...');
+    try {
+      let nome = '';
+      try {
+        const r = await fetch('https://brasilapi.com.br/api/cnpj/v1/' + cnpj);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const d = await r.json();
+        if (!d || !(d.razao_social || d.nome_fantasia)) throw new Error('sem dados');
+        nome = (d.nome_fantasia || d.razao_social || '').trim();
+      } catch (e1) {
+        const r2 = await fetch('https://receitaws.com.br/v1/cnpj/' + cnpj);
+        const d2 = await r2.json();
+        if (!d2 || d2.status === 'ERROR' || !d2.nome) throw new Error('não encontrado');
+        nome = (d2.fantasia || d2.nome || '').trim();
+      }
+      const campoNome = document.getElementById(idNome);
+      if (campoNome && nome) campoNome.value = nome;
+      const cadastrado = (fornecedores || []).find(f => soDigitos(f.cnpj) === cnpj);
+      if (cadastrado) {
+        setStatus('✅ ' + cadastrado.nome + ' · fornecedor já cadastrado e vinculado', '#16a34a');
+      } else {
+        setStatus('✅ ' + nome + ' · ainda não está em Fornecedores, cadastre lá para vincular', '#a16207');
+      }
+    } catch (e2) {
+      setStatus('❌ Não consegui consultar agora. Digite o nome do fornecedor manualmente.', '#dc2626');
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = rotulo; }
+    }
+  }
+
   // ================= FORNECEDORES, CUSTO E LUCRO (v5) =================
   let fornecedores = [];
   let _editandoFornecedorId = null;
@@ -4065,12 +4232,14 @@ console.log('Previmune v2805-1152 carregado');
     const venda = Number(document.getElementById(prefixo === 'edit' ? 'edit_vacina_preco' : 'novo_vacina_preco')?.value || 0);
     const custo = Number(document.getElementById(prefixo === 'edit' ? 'edit_vacina_custo' : 'novo_vacina_custo')?.value || 0);
     const alvo = document.getElementById(prefixo === 'edit' ? 'edit_vacina_margem' : 'novo_vacina_margem');
+    if (alvo) alvo.classList.remove('ok', 'ruim');
     if (!alvo) return;
     if (!venda || !custo) { alvo.textContent = '—'; alvo.style.color = 'var(--gray-500)'; return; }
     const margem = venda - custo;
     const pct = (margem / venda) * 100;
     alvo.textContent = fmtBR(margem) + ' · ' + pct.toFixed(1).replace('.', ',') + '%';
     alvo.style.color = margem >= 0 ? 'var(--green)' : 'var(--red)';
+    alvo.classList.add(margem >= 0 ? 'ok' : 'ruim');
   }
 
   // ---- análise de lucro ----
@@ -4559,6 +4728,7 @@ console.log('Previmune v2805-1152 carregado');
     'retiradas':       { id: 'page-retiradas',        title: '📤 Retirada de Vacinas' },
     'descartes':       { id: 'page-descartes',         title: '🗑️ Descarte de Vacinas' },
     'temperatura':     { id: 'page-temperatura',       title: '🌡️ Controle de Temperatura' },
+    'eapv':            { id: 'page-eapv',              title: '⚠️ Eventos Adversos (EAPV)' },
     'relatorios':      { id: 'page-relatorios',       title: '📊 Relatórios' },
     'agendamentos':    { id: 'page-agendamentos',    title: '📅 Agendamentos' },
     'orcamentos':      { id: 'page-orcamentos',       title: '📄 Orçamentos' },
@@ -4571,6 +4741,7 @@ console.log('Previmune v2805-1152 carregado');
 
   function navTo(page) {
     if (page === 'planos-vacinais') { setTimeout(initPlanosVacinais, 50); }
+    if (page === 'eapv') { renderEAPV(); if (!eapvRegistros.length) fetchEAPV(); }
     // hide all
     document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
@@ -4648,6 +4819,7 @@ console.log('Previmune v2805-1152 carregado');
     await fetchOrcamentos();
     await fetchDescartes();
     await fetchTemperatura();
+    await fetchEAPV();
   }
 
   // ===== PACIENTES =====
@@ -5832,6 +6004,7 @@ console.log('Previmune v2805-1152 carregado');
           <div class="actions">
             <button class="btn btn-ghost btn-sm" onclick="verAplicacao(${a.id})" title="Ver detalhes">👁️</button>
             <button class="btn btn-ghost btn-sm" onclick="reabrirAplicacao(${a.id})" title="Imprimir etiqueta / ficha / Ver FHIR" style="color:#7c3aed;border-color:#ddd6fe">🖨️</button>
+            <button class="btn btn-ghost btn-sm" onclick="abrirComprovanteComparecimento(${a.id})" title="Comprovante de comparecimento" style="color:#15803d;border-color:#bbf7d0">📋</button>
             ${btnPag}
             ${a.local_aplicacao === 'Aplicação Domiciliar' ? `<button class="btn btn-ghost btn-sm" onclick="comprovanteCasa(${a.id})" title="Comprovante Aplicação em Casa" style="color:#0369a1;border-color:#bae6fd">🏠</button>` : ''}
             <button class="btn btn-ghost btn-sm" onclick="editarAplicacao(${a.id})" title="Editar aplicação" style="color:#7c3aed;border-color:#ddd6fe">✏️</button>
@@ -5964,6 +6137,7 @@ console.log('Previmune v2805-1152 carregado');
       }
 
       toast('Aplicação registrada e estoque atualizado!', 'success');
+      await persistirPrescricao({ paciente_id, paciente_id_ref: paciente_id, vacina_id, ap_id: (ap_inserted && ap_inserted.id) || null });
       if (ap_inserted && ap_inserted.id) {
         await fetchAplicacoes();
       }
@@ -6456,6 +6630,99 @@ console.log('Previmune v2805-1152 carregado');
   }
   function findPaciente(id) { return pacientes.find(p => Number(p.id) === Number(id)); }
   function findVacina(id) { return vacinas.find(v => Number(v.id) === Number(id)); }
+  // ===== OCULTAR VALORES (privacidade, estilo app de banco) =====
+  (function () {
+    const CLASSE = 'valor-oculto';
+    const CHAVE = 'previmune_ocultar_valores';
+    const RE = /R\$\s*\d[\d.]*(?:,\d{1,2})?/g;
+    let oculto = false;
+    try { oculto = localStorage.getItem(CHAVE) === '1'; } catch (e) {}
+
+    function ignorar(no) {
+      let p = no.parentElement;
+      while (p) {
+        const t = p.tagName;
+        if (t === 'SCRIPT' || t === 'STYLE' || t === 'TEXTAREA' || t === 'INPUT' || t === 'SELECT' || t === 'OPTION') return true;
+        if (p.classList && p.classList.contains(CLASSE)) return true;
+        p = p.parentElement;
+      }
+      return false;
+    }
+
+    function envolver(no) {
+      const txt = no.nodeValue;
+      if (!txt || txt.indexOf('R$') === -1) return;
+      RE.lastIndex = 0;
+      if (!RE.test(txt)) return;
+      RE.lastIndex = 0;
+      const frag = document.createDocumentFragment();
+      let ultimo = 0, m, achou = false;
+      while ((m = RE.exec(txt)) !== null) {
+        if (m.index > ultimo) frag.appendChild(document.createTextNode(txt.slice(ultimo, m.index)));
+        const sp = document.createElement('span');
+        sp.className = CLASSE;
+        sp.textContent = m[0];
+        frag.appendChild(sp);
+        ultimo = m.index + m[0].length;
+        achou = true;
+      }
+      if (!achou) return;
+      if (ultimo < txt.length) frag.appendChild(document.createTextNode(txt.slice(ultimo)));
+      no.parentNode.replaceChild(frag, no);
+    }
+
+    function varrer() {
+      if (!document.body) return;
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+      const lista = [];
+      let n;
+      while ((n = walker.nextNode())) {
+        if (n.nodeValue && n.nodeValue.indexOf('R$') !== -1 && !ignorar(n)) lista.push(n);
+      }
+      lista.forEach(envolver);
+    }
+
+    let timer = null;
+    function agendar() {
+      if (timer) return;
+      timer = setTimeout(function () { timer = null; varrer(); }, 150);
+    }
+
+    function aplicar() {
+      if (!document.body) return;
+      document.body.classList.toggle('valores-ocultos', oculto);
+      const b = document.getElementById('btn-ocultar-valores');
+      if (b) {
+        b.textContent = oculto ? '🙈' : '👁️';
+        b.title = oculto ? 'Mostrar valores' : 'Ocultar valores';
+        b.classList.toggle('ativo', oculto);
+      }
+    }
+
+    window.alternarValores = function () {
+      oculto = !oculto;
+      try { localStorage.setItem(CHAVE, oculto ? '1' : '0'); } catch (e) {}
+      aplicar();
+    };
+
+    window.mascararValoresAgora = varrer;
+
+    function iniciar() {
+      aplicar();
+      varrer();
+      try {
+        new MutationObserver(agendar).observe(document.body, { childList: true, subtree: true });
+      } catch (e) {}
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', iniciar);
+    } else {
+      iniciar();
+    }
+  })();
+  // ===== FIM OCULTAR VALORES =====
+
 
 
 
@@ -10031,6 +10298,765 @@ console.log('Previmune v2805-1152 carregado');
 
 
   // ===== APLICAÇÃO EM CASA =====
+
+
+
+
+  // ===== RDC 197 ART. 14 — PRESCRIÇÃO MÉDICA =====
+  function exigePrescricao(v) {
+    if (!v) return false;
+    const nec = String(v.necessidade_prescricao || '').toLowerCase();
+    if (nec.indexOf('sim') === 0 || nec === 'true') return true;
+    const rede = String(v.rede_publica || '').toLowerCase();
+    if (rede.indexOf('n') === 0) return true;
+    if (!v.codigo_ms || String(v.codigo_ms).trim() === '') return true;
+    return false;
+  }
+
+  async function persistirPrescricao(dados) {
+    const med = (document.getElementById('presc_medico')?.value || '').trim();
+    if (!med || !db) return;
+    const payload = {
+      prescricao_medico: med,
+      prescricao_crm: (document.getElementById('presc_crm')?.value || '').trim() || null,
+      prescricao_data: document.getElementById('presc_data')?.value || null,
+      prescricao_obs: (document.getElementById('presc_obs')?.value || '').trim() || null
+    };
+    try {
+      let id = dados.ap_id;
+      if (!id) {
+        const { data } = await db.from('aplicacoes').select('id')
+          .eq('paciente_id', dados.paciente_id).eq('vacina_id', dados.vacina_id)
+          .order('id', { ascending: false }).limit(1);
+        id = data && data[0] && data[0].id;
+      }
+      if (id) await db.from('aplicacoes').update(payload).eq('id', id);
+    } catch (e) { console.warn('prescrição não salva:', e.message); }
+  }
+
+  function garantirCamposPrescricao() {
+    if (document.getElementById('presc_medico')) return;
+    const ref = document.getElementById('aplic_profissional');
+    if (!ref) return;
+    const grupo = ref.closest('.form-group') || ref.parentElement;
+    const box = document.createElement('div');
+    box.id = 'bloco-prescricao-rdc';
+    box.style.cssText = 'border:1px solid #fed7aa;background:#fffaf5;border-radius:10px;padding:12px;margin-bottom:12px';
+    box.innerHTML =
+      '<div style="font-weight:700;color:#b45309;font-size:.86rem;margin-bottom:8px">📋 Prescrição médica — RDC 197 Art. 14</div>' +
+      '<div style="font-size:.76rem;color:#92400e;margin-bottom:10px">Obrigatória para vacinas fora do Calendário Nacional do SUS em serviço privado.</div>' +
+      '<div style="display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px">' +
+        '<div class="form-group" style="margin:0"><label class="form-label">Médico prescritor</label><input class="form-control" id="presc_medico" placeholder="Nome do médico"></div>' +
+        '<div class="form-group" style="margin:0"><label class="form-label">CRM</label><input class="form-control" id="presc_crm" placeholder="CRM-UF 000000"></div>' +
+        '<div class="form-group" style="margin:0"><label class="form-label">Data</label><input class="form-control" id="presc_data" type="date"></div>' +
+      '</div>' +
+      '<div class="form-group" style="margin:8px 0 0"><label class="form-label">Observação da prescrição</label><input class="form-control" id="presc_obs" placeholder="Ex: receita apresentada no balcão"></div>';
+    grupo.parentNode.insertBefore(box, grupo);
+  }
+
+  function garantirCampoTipoEAPV() {
+    if (document.getElementById('eapv-tipo')) return;
+    const g = document.getElementById('eapv-gravidade');
+    if (!g) return;
+    const grupo = g.closest('.form-group') || g.parentElement;
+    const div = document.createElement('div');
+    div.className = 'form-group';
+    div.innerHTML = '<label class="form-label">Tipo de ocorrência</label>' +
+      '<select class="form-control" id="eapv-tipo">' +
+      '<option value="EAPV">EAPV — Evento Adverso Pós-Vacinação</option>' +
+      '<option value="Erro de vacinação">Erro de vacinação (Art. 15, V)</option>' +
+      '</select>';
+    grupo.parentNode.insertBefore(div, grupo);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    garantirCamposPrescricao();
+    garantirCampoTipoEAPV();
+  });
+
+  // ============ EAPV / FARMACOVIGILÂNCIA (RDC 197/2017, Art. 15) ============
+  let eapvRegistros = [];
+  let _eapvEditandoId = null;
+
+  const EAPV_PRAZO_HORAS = 24; // prazo operacional para notificar EAPV grave
+
+  async function fetchEAPV() {
+    try {
+      if (!db) { renderEAPV(); return; }
+      const { data, error } = await db.from('eapv').select('*').order('data_evento', { ascending: false });
+      if (error) throw error;
+      eapvRegistros = data || [];
+      renderEAPV();
+    } catch (err) {
+      console.error('fetchEAPV:', err);
+      const tb = document.getElementById('tbody-eapv');
+      if (tb) tb.innerHTML = '<tr><td colspan="7" style="padding:16px;color:#dc2626">Não foi possível carregar os EAPV. A tabela <strong>eapv</strong> já foi criada no Supabase? Rode o SQL eapv_migracao.sql.</td></tr>';
+    }
+  }
+
+  function eapvHorasDesde(registro) {
+    if (!registro || !registro.data_evento) return 0;
+    const hora = registro.hora_evento || '00:00';
+    const dt = new Date(registro.data_evento + 'T' + (hora.length === 5 ? hora : '00:00') + ':00');
+    if (isNaN(dt.getTime())) return 0;
+    return (Date.now() - dt.getTime()) / 36e5;
+  }
+
+  function eapvPendenteNotificacao(r) {
+    if (r.status === 'Encerrado') return false;
+    if (r.gravidade !== 'Grave') return false;
+    return !r.notificado_anvisa;
+  }
+
+  function eapvAtrasado(r) {
+    return eapvPendenteNotificacao(r) && eapvHorasDesde(r) > EAPV_PRAZO_HORAS;
+  }
+
+  function renderEAPV() {
+    const tbody = document.getElementById('tbody-eapv');
+    if (!tbody) return;
+
+    const busca = (document.getElementById('eapv-busca')?.value || '').toLowerCase().trim();
+    const fGrav = document.getElementById('eapv-filtro-gravidade')?.value || '';
+    const fStatus = document.getElementById('eapv-filtro-status')?.value || '';
+
+    let lista = eapvRegistros.slice();
+    if (busca) {
+      lista = lista.filter(r =>
+        (r.paciente_nome || '').toLowerCase().includes(busca) ||
+        (r.vacina_nome || '').toLowerCase().includes(busca) ||
+        (r.lote || '').toLowerCase().includes(busca)
+      );
+    }
+    if (fGrav) lista = lista.filter(r => r.gravidade === fGrav);
+    if (fStatus) lista = lista.filter(r => r.status === fStatus);
+
+    // KPIs
+    const total = eapvRegistros.length;
+    const graves = eapvRegistros.filter(r => r.gravidade === 'Grave').length;
+    const pendentes = eapvRegistros.filter(eapvPendenteNotificacao).length;
+    const atrasados = eapvRegistros.filter(eapvAtrasado).length;
+    const kpis = document.getElementById('eapv-kpis');
+    if (kpis) {
+      kpis.innerHTML = [
+        { rot: 'TOTAL DE EAPV', val: total, cor: '#52525b', bg: '#fafafa' },
+        { rot: 'GRAVES', val: graves, cor: '#b91c1c', bg: '#fef2f2' },
+        { rot: 'AGUARDANDO NOTIFICAÇÃO', val: pendentes, cor: '#b45309', bg: '#fffbeb' },
+        { rot: 'FORA DO PRAZO DE 24H', val: atrasados, cor: '#dc2626', bg: '#fee2e2' }
+      ].map(k => `<div style="background:${k.bg};border:1px solid rgba(0,0,0,.06);border-radius:10px;padding:12px 14px">
+          <div style="font-size:.68rem;font-weight:800;letter-spacing:.8px;color:${k.cor};opacity:.85">${k.rot}</div>
+          <div style="font-size:1.5rem;font-weight:800;color:${k.cor};line-height:1.2">${k.val}</div>
+        </div>`).join('');
+    }
+
+    const sub = document.getElementById('eapv-subtotal');
+    if (sub) sub.textContent = lista.length === eapvRegistros.length
+      ? eapvRegistros.length + ' registro(s)'
+      : lista.length + ' de ' + eapvRegistros.length + ' registro(s)';
+
+    const badge = document.getElementById('nav-count-eapv');
+    if (badge) badge.textContent = pendentes || '0';
+
+    if (!lista.length) {
+      tbody.innerHTML = '<tr><td colspan="7"><div class="empty-state"><div class="empty-icon">⚠️</div><p>' +
+        (eapvRegistros.length ? 'Nenhum registro com esse filtro' : 'Nenhum evento adverso registrado') + '</p></div></td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = lista.map(r => {
+      const dt = r.data_evento ? _dataBR(r.data_evento) : '—';
+      const hora = r.hora_evento ? ' <span style="font-size:.78rem;color:var(--gray-400)">' + esc(r.hora_evento) + '</span>' : '';
+      const corGrav = r.gravidade === 'Grave' ? '#dc2626' : r.gravidade === 'Moderado' ? '#b45309' : '#15803d';
+      const bgGrav = r.gravidade === 'Grave' ? '#fee2e2' : r.gravidade === 'Moderado' ? '#fef3c7' : '#dcfce7';
+
+      let notif;
+      if (r.notificado_anvisa && r.notificado_pni) {
+        notif = '<span style="color:#15803d;font-weight:700;font-size:.8rem">✅ ANVISA + PNI</span>';
+      } else if (r.notificado_anvisa) {
+        notif = '<span style="color:#15803d;font-weight:700;font-size:.8rem">✅ ANVISA</span> <span style="color:#b45309;font-size:.78rem">· PNI pendente</span>';
+      } else if (r.notificado_pni) {
+        notif = '<span style="color:#15803d;font-weight:700;font-size:.8rem">✅ PNI</span> <span style="color:#dc2626;font-size:.78rem">· ANVISA pendente</span>';
+      } else if (eapvAtrasado(r)) {
+        notif = '<span style="background:#dc2626;color:#fff;font-weight:800;font-size:.72rem;padding:2px 7px;border-radius:5px">⏰ FORA DO PRAZO</span>';
+      } else if (r.gravidade === 'Grave') {
+        notif = '<span style="color:#b45309;font-weight:700;font-size:.8rem">⏳ Pendente</span>';
+      } else {
+        notif = '<span style="color:var(--gray-400);font-size:.8rem">—</span>';
+      }
+
+      const corStatus = r.status === 'Encerrado' ? '#15803d' : r.status === 'Notificado' ? '#0369a1' : r.status === 'Em investigação' ? '#7c3aed' : '#b45309';
+
+      return `<tr>
+        <td>${dt}${hora}</td>
+        <td><strong>${esc(r.paciente_nome || '—')}</strong>${r.paciente_cpf ? '<div style="font-size:.78rem;color:var(--gray-400)">' + esc(r.paciente_cpf) + '</div>' : ''}</td>
+        <td>${esc(r.vacina_nome || '—')}<div style="font-size:.78rem;color:var(--gray-400)">${r.lote ? 'Lote ' + esc(r.lote) : '—'}</div>${r.tipo_ocorrencia === 'Erro de vacinação' ? '<div style="margin-top:3px"><span style="background:#fee2e2;color:#b91c1c;font-weight:800;font-size:.68rem;padding:2px 6px;border-radius:5px">ERRO DE VACINAÇÃO</span></div>' : ''}</td>
+        <td><span style="background:${bgGrav};color:${corGrav};font-weight:800;font-size:.75rem;padding:3px 9px;border-radius:6px">${esc(r.gravidade || '—')}</span>${r.grave_categoria ? '<div style="font-size:.75rem;color:var(--gray-500);margin-top:3px">' + esc(r.grave_categoria) + '</div>' : ''}</td>
+        <td>${notif}</td>
+        <td><span style="color:${corStatus};font-weight:700;font-size:.82rem">${esc(r.status || 'Aberto')}</span></td>
+        <td>
+          <div class="actions">
+            <button class="btn btn-ghost btn-sm" onclick="verEAPV(${r.id})" title="Ver detalhes">👁️</button>
+            <button class="btn btn-ghost btn-sm" onclick="abrirModalEAPV(${r.id})" title="Editar" style="color:#7c3aed;border-color:#ddd6fe">✏️</button>
+            <button class="btn btn-ghost btn-sm" onclick="imprimirEAPV(${r.id})" title="Imprimir ficha EAPV">🖨️</button>
+            ${!r.notificado_anvisa ? `<button class="btn btn-ghost btn-sm" onclick="marcarNotificadoEAPV(${r.id})" title="Marcar como notificado" style="color:#15803d;border-color:#bbf7d0">✅</button>` : ''}
+            <button class="btn btn-danger btn-sm" onclick="excluirEAPV(${r.id})">🗑️</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function abrirModalEAPV(id) {
+    _eapvEditandoId = id || null;
+
+    // aplicações (últimas 80)
+    const selAp = document.getElementById('eapv-aplicacao');
+    selAp.innerHTML = '<option value="">Sem vínculo com aplicação registrada</option>';
+    aplicacoes.slice(0, 80).forEach(a => {
+      const p = findPaciente(a.paciente_id);
+      const op = document.createElement('option');
+      op.value = a.id;
+      op.textContent = (p ? p.nome : 'Paciente') + ' — ' + (a.vacina || '') + (a.lote ? ' · ' + a.lote : '') + ' — ' + _dataBR(a.data_aplicacao);
+      selAp.appendChild(op);
+    });
+
+    // pacientes
+    const dl = document.getElementById('lista-pacientes-eapv');
+    dl.innerHTML = pacientes.map(p => `<option value="${esc(p.nome)}">`).join('');
+
+    // responsáveis
+    const selResp = document.getElementById('eapv-responsavel');
+    selResp.innerHTML = '<option value="">Selecione...</option>';
+    (typeof profissionais !== 'undefined' ? profissionais : []).forEach(p => {
+      const op = document.createElement('option');
+      op.value = p.nome;
+      op.textContent = p.nome + (p.cargo ? ' — ' + p.cargo : '');
+      selResp.appendChild(op);
+    });
+
+    const hoje = new Date().toISOString().slice(0, 10);
+    document.getElementById('eapv-modal-titulo').textContent = id ? '✏️ Editar Evento Adverso' : '⚠️ Registrar Evento Adverso';
+    document.getElementById('eapv-data').value = hoje;
+    document.getElementById('eapv-hora').value = '';
+    document.getElementById('eapv-inicio').value = '';
+    document.getElementById('eapv-gravidade').value = 'Leve';
+    document.getElementById('eapv-categoria').value = '';
+    document.getElementById('eapv-paciente').value = '';
+    document.getElementById('eapv-cpf').value = '';
+    document.getElementById('eapv-vacina').value = '';
+    document.getElementById('eapv-lote').value = '';
+    document.getElementById('eapv-dose').value = '';
+    document.getElementById('eapv-data-aplicacao').value = '';
+    document.getElementById('eapv-fabricante').value = '';
+    document.getElementById('eapv-sintomas').value = '';
+    document.getElementById('eapv-conduta').value = '';
+    document.getElementById('eapv-encaminhamento').value = '';
+    document.getElementById('eapv-desfecho').value = '';
+    document.getElementById('eapv-anvisa').value = 'nao';
+    document.getElementById('eapv-pni').value = 'nao';
+    document.getElementById('eapv-proto-anvisa').value = '';
+    document.getElementById('eapv-proto-pni').value = '';
+    document.getElementById('eapv-data-anvisa').value = '';
+    document.getElementById('eapv-data-pni').value = '';
+    document.getElementById('eapv-obs').value = '';
+
+    if (id) {
+      const r = eapvRegistros.find(x => Number(x.id) === Number(id));
+      if (r) {
+        if (r.aplicacao_id) selAp.value = r.aplicacao_id;
+        document.getElementById('eapv-paciente').value = r.paciente_nome || '';
+        document.getElementById('eapv-cpf').value = r.paciente_cpf || '';
+        document.getElementById('eapv-vacina').value = r.vacina_nome || '';
+        document.getElementById('eapv-lote').value = r.lote || '';
+        document.getElementById('eapv-dose').value = r.dose || '';
+        document.getElementById('eapv-data-aplicacao').value = r.data_aplicacao || '';
+        document.getElementById('eapv-fabricante').value = r.fabricante || '';
+        document.getElementById('eapv-data').value = r.data_evento || hoje;
+        document.getElementById('eapv-hora').value = r.hora_evento || '';
+        document.getElementById('eapv-inicio').value = r.inicio_sintomas || '';
+        document.getElementById('eapv-gravidade').value = r.gravidade || 'Leve';
+        document.getElementById('eapv-categoria').value = r.grave_categoria || '';
+        document.getElementById('eapv-sintomas').value = r.sintomas || '';
+        document.getElementById('eapv-conduta').value = r.conduta || '';
+        document.getElementById('eapv-encaminhamento').value = r.encaminhamento || '';
+        document.getElementById('eapv-desfecho').value = r.desfecho || '';
+        document.getElementById('eapv-anvisa').value = r.notificado_anvisa ? 'sim' : 'nao';
+        document.getElementById('eapv-pni').value = r.notificado_pni ? 'sim' : 'nao';
+        document.getElementById('eapv-proto-anvisa').value = r.protocolo_vigimed || '';
+        document.getElementById('eapv-proto-pni').value = r.protocolo_pni || '';
+        document.getElementById('eapv-data-anvisa').value = r.data_notificacao_anvisa || '';
+        document.getElementById('eapv-data-pni').value = r.data_notificacao_pni || '';
+        document.getElementById('eapv-responsavel').value = r.responsavel || '';
+        document.getElementById('eapv-obs').value = r.observacoes || '';
+      }
+    }
+
+    atualizarCamposGravidade();
+    atualizarCamposNotificacao();
+    document.getElementById('modal-eapv').style.display = 'flex';
+  }
+
+  function fecharModalEAPV() {
+    document.getElementById('modal-eapv').style.display = 'none';
+    _eapvEditandoId = null;
+  }
+
+  function atualizarCamposGravidade() {
+    const g = document.getElementById('eapv-gravidade').value;
+    document.getElementById('eapv-grupo-categoria').style.display = g === 'Grave' ? '' : 'none';
+  }
+
+  function atualizarCamposNotificacao() {
+    const anvisa = document.getElementById('eapv-anvisa').value === 'sim';
+    const pni = document.getElementById('eapv-pni').value === 'sim';
+    document.getElementById('eapv-grupo-proto-anvisa').style.display = anvisa ? '' : 'none';
+    document.getElementById('eapv-grupo-proto-pni').style.display = pni ? '' : 'none';
+    document.getElementById('eapv-grupo-datas-notif').style.display = (anvisa || pni) ? '' : 'none';
+  }
+
+  function preencherEAPVPorAplicacao() {
+    const id = document.getElementById('eapv-aplicacao').value;
+    if (!id) return;
+    const a = aplicacoes.find(x => Number(x.id) === Number(id));
+    if (!a) return;
+    const p = findPaciente(a.paciente_id);
+    if (p) {
+      document.getElementById('eapv-paciente').value = p.nome || '';
+      document.getElementById('eapv-cpf').value = p.cpf || '';
+    }
+    document.getElementById('eapv-vacina').value = a.vacina || '';
+    document.getElementById('eapv-lote').value = a.lote || '';
+    document.getElementById('eapv-dose').value = a.dose || '';
+    document.getElementById('eapv-data-aplicacao').value = a.data_aplicacao || '';
+    const fab = a.fabricante || a.fabricante_pni || '';
+    if (fab) document.getElementById('eapv-fabricante').value = fab;
+    if (a.data_aplicacao) document.getElementById('eapv-data').value = new Date().toISOString().slice(0, 10);
+  }
+
+  function addSintomaEAPV(s) {
+    const el = document.getElementById('eapv-sintomas');
+    const atual = el.value.trim();
+    if (atual.toLowerCase().includes(s.toLowerCase())) return;
+    el.value = atual ? atual.replace(/\.?$/, '') + '; ' + s : s;
+    el.focus();
+  }
+
+  async function salvarEAPV() {
+    const data_evento = document.getElementById('eapv-data').value;
+    const paciente_nome = document.getElementById('eapv-paciente').value.trim();
+    const sintomas = document.getElementById('eapv-sintomas').value.trim();
+    const gravidade = document.getElementById('eapv-gravidade').value;
+
+    if (!data_evento) { toast('Informe a data do evento.', 'error'); return; }
+    if (!paciente_nome) { toast('Informe o paciente.', 'error'); return; }
+    if (!sintomas) { toast('Descreva os sinais e sintomas.', 'error'); return; }
+
+    const notificadoAnvisa = document.getElementById('eapv-anvisa').value === 'sim';
+    const notificadoPni = document.getElementById('eapv-pni').value === 'sim';
+
+    let status = 'Aberto';
+    if (notificadoAnvisa && notificadoPni) status = 'Notificado';
+    else if (notificadoAnvisa || notificadoPni) status = 'Notificado';
+    if (document.getElementById('eapv-desfecho').value === 'Recuperado' && status === 'Aberto') status = 'Em investigação';
+
+    const pac = pacientes.find(p => (p.nome || '').toLowerCase() === paciente_nome.toLowerCase());
+    const apId = document.getElementById('eapv-aplicacao').value;
+
+    const payload = {
+      aplicacao_id: apId ? Number(apId) : null,
+      paciente_id: pac ? Number(pac.id) : null,
+      paciente_nome: paciente_nome,
+      paciente_cpf: document.getElementById('eapv-cpf').value.trim() || null,
+      vacina_nome: document.getElementById('eapv-vacina').value.trim() || null,
+      lote: document.getElementById('eapv-lote').value.trim() || null,
+      fabricante: document.getElementById('eapv-fabricante').value.trim() || null,
+      dose: document.getElementById('eapv-dose').value.trim() || null,
+      data_aplicacao: document.getElementById('eapv-data-aplicacao').value || null,
+      data_evento: data_evento,
+      hora_evento: document.getElementById('eapv-hora').value || null,
+      inicio_sintomas: document.getElementById('eapv-inicio').value || null,
+      tipo_ocorrencia: (document.getElementById('eapv-tipo') && document.getElementById('eapv-tipo').value) || 'EAPV',
+      gravidade: gravidade,
+      grave_categoria: gravidade === 'Grave' ? (document.getElementById('eapv-categoria').value || null) : null,
+      sintomas: sintomas,
+      conduta: document.getElementById('eapv-conduta').value.trim() || null,
+      encaminhamento: document.getElementById('eapv-encaminhamento').value.trim() || null,
+      desfecho: document.getElementById('eapv-desfecho').value || null,
+      notificado_anvisa: notificadoAnvisa,
+      protocolo_vigimed: notificadoAnvisa ? (document.getElementById('eapv-proto-anvisa').value.trim() || null) : null,
+      data_notificacao_anvisa: notificadoAnvisa ? (document.getElementById('eapv-data-anvisa').value || null) : null,
+      notificado_pni: notificadoPni,
+      protocolo_pni: notificadoPni ? (document.getElementById('eapv-proto-pni').value.trim() || null) : null,
+      data_notificacao_pni: notificadoPni ? (document.getElementById('eapv-data-pni').value || null) : null,
+      status: status,
+      responsavel: document.getElementById('eapv-responsavel').value || null,
+      observacoes: document.getElementById('eapv-obs').value.trim() || null
+    };
+
+    try {
+      if (!db) throw new Error('Supabase não configurado');
+      if (_eapvEditandoId) {
+        const { error } = await db.from('eapv').update(payload).eq('id', _eapvEditandoId);
+        if (error) throw error;
+        toast('EAPV atualizado.', 'success');
+      } else {
+        const { error } = await db.from('eapv').insert([payload]);
+        if (error) throw error;
+        toast('EAPV registrado.', 'success');
+      }
+      fecharModalEAPV();
+      await fetchEAPV();
+    } catch (err) {
+      console.error('salvarEAPV:', err);
+      toast('Erro ao salvar EAPV: ' + (err.message || err), 'error');
+    }
+  }
+
+  async function marcarNotificadoEAPV(id) {
+    const r = eapvRegistros.find(x => Number(x.id) === Number(id));
+    if (!r) return;
+    const proto = prompt('Protocolo do VigiMed (deixe vazio se não tiver):', '');
+    if (proto === null) return;
+    try {
+      const { error } = await db.from('eapv').update({
+        notificado_anvisa: true,
+        protocolo_vigimed: proto || null,
+        data_notificacao_anvisa: new Date().toISOString().slice(0, 10),
+        status: r.notificado_pni ? 'Notificado' : (r.status === 'Encerrado' ? 'Encerrado' : 'Notificado')
+      }).eq('id', id);
+      if (error) throw error;
+      toast('Notificação ANVISA registrada.', 'success');
+      await fetchEAPV();
+    } catch (err) {
+      toast('Erro ao marcar notificação: ' + (err.message || err), 'error');
+    }
+  }
+
+  async function excluirEAPV(id) {
+    if (!confirm('Excluir este registro de EAPV? O histórico de farmacovigilância deve ser mantido por exigência sanitária.')) return;
+    try {
+      const { error } = await db.from('eapv').delete().eq('id', id);
+      if (error) throw error;
+      toast('EAPV excluído.', 'success');
+      await fetchEAPV();
+    } catch (err) {
+      toast('Erro ao excluir: ' + (err.message || err), 'error');
+    }
+  }
+
+  function verEAPV(id) {
+    const r = eapvRegistros.find(x => Number(x.id) === Number(id));
+    if (!r) return;
+    const linha = (rot, val) => val ? `<div style="display:flex;gap:8px;padding:4px 0;border-bottom:1px solid #f4f4f5"><div style="min-width:180px;color:#71717a;font-size:.82rem">${rot}</div><div style="font-size:.86rem;color:#27272a">${esc(String(val))}</div></div>` : '';
+    const html = `
+      <div style="font-size:.75rem;font-weight:800;letter-spacing:.8px;color:#e76b1f;margin-bottom:6px">EVENTO</div>
+      ${linha('Data do evento', _dataBR(r.data_evento) + (r.hora_evento ? ' às ' + r.hora_evento : ''))}
+      ${linha('Início dos sintomas', r.inicio_sintomas ? _dataBR(r.inicio_sintomas) : '')}
+      ${linha('Gravidade', r.gravidade + (r.grave_categoria ? ' — ' + r.grave_categoria : ''))}
+      ${linha('Sinais e sintomas', r.sintomas)}
+      ${linha('Conduta adotada', r.conduta)}
+      ${linha('Encaminhamento', r.encaminhamento)}
+      ${linha('Desfecho', r.desfecho)}
+      <div style="font-size:.75rem;font-weight:800;letter-spacing:.8px;color:#e76b1f;margin:12px 0 6px">VACINA E PACIENTE</div>
+      ${linha('Paciente', r.paciente_nome + (r.paciente_cpf ? ' — CPF ' + r.paciente_cpf : ''))}
+      ${linha('Vacina', r.vacina_nome)}
+      ${linha('Lote / Fabricante', [r.lote, r.fabricante].filter(Boolean).join(' · '))}
+      ${linha('Dose', r.dose)}
+      ${linha('Data da aplicação', r.data_aplicacao ? _dataBR(r.data_aplicacao) : '')}
+      <div style="font-size:.75rem;font-weight:800;letter-spacing:.8px;color:#e76b1f;margin:12px 0 6px">NOTIFICAÇÕES</div>
+      ${linha('ANVISA / VigiMed', r.notificado_anvisa ? 'Notificado' + (r.protocolo_vigimed ? ' — protocolo ' + r.protocolo_vigimed : '') + (r.data_notificacao_anvisa ? ' em ' + _dataBR(r.data_notificacao_anvisa) : '') : 'Pendente')}
+      ${linha('PNI / Ministério', r.notificado_pni ? 'Notificado' + (r.protocolo_pni ? ' — protocolo ' + r.protocolo_pni : '') : 'Pendente')}
+      ${linha('Responsável', r.responsavel)}
+      ${linha('Observações', r.observacoes)}
+    `;
+    let m = document.getElementById('modal-eapv-detalhe');
+    if (!m) {
+      m = document.createElement('div');
+      m.id = 'modal-eapv-detalhe';
+      m.className = 'modal-backdrop';
+      m.style.display = 'none';
+      m.innerHTML = '<div class="modal-box" style="max-width:640px;max-height:88vh;overflow-y:auto">' +
+        '<div class="modal-head"><div class="modal-title">👁️ Detalhes do EAPV</div>' +
+        '<button class="modal-close" onclick="document.getElementById(\'modal-eapv-detalhe\').style.display=\'none\'">✕</button></div>' +
+        '<div class="modal-body" id="eapv-detalhe-body"></div>' +
+        '<div class="modal-foot"><button class="btn btn-ghost" onclick="document.getElementById(\'modal-eapv-detalhe\').style.display=\'none\'">Fechar</button>' +
+        '<button class="btn btn-primary" onclick="imprimirEAPV(' + id + ')">🖨️ Imprimir ficha</button></div></div>';
+      document.body.appendChild(m);
+    }
+    document.getElementById('eapv-detalhe-body').innerHTML = html;
+    m.style.display = 'flex';
+  }
+
+  function imprimirEAPV(id) {
+    const r = eapvRegistros.find(x => Number(x.id) === Number(id));
+    if (!r) return;
+    const cli = (typeof DADOS_CLINICA_COMPROVANTE !== 'undefined') ? DADOS_CLINICA_COMPROVANTE : { nome: 'Serviço de Vacinação', endereco: '', bairro: '', cnpj: '' };
+    const linha = (rot, val) => `<tr><td style="padding:5px 8px;border-bottom:1px solid #f0e6dc;color:#c2560e;font-size:10px;font-weight:700;width:170px">${rot}</td><td style="padding:5px 8px;border-bottom:1px solid #f0e6dc;color:#7a3a0c;font-size:10.5px">${esc(String(val || '—'))}</td></tr>`;
+    const html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Ficha EAPV — ' + esc(r.paciente_nome || '') + '</title>' +
+      '<style>@page{size:A4;margin:14mm}body{font-family:"Segoe UI",Arial,sans-serif;color:#7a3a0c;margin:0}' +
+      '.topo{background:#E76B1F;color:#fff;padding:12px 14px;border-radius:10px;margin-bottom:12px}' +
+      '.topo h1{margin:0;font-size:17px}.topo div{font-size:9.5px;color:rgba(255,255,255,.92);margin-top:3px}' +
+      'h2{background:#E76B1F;color:#fff;font-size:11px;letter-spacing:1.6px;padding:6px;border-radius:6px;text-align:center;margin:14px 0 10px}' +
+      'table{width:100%;border-collapse:collapse;border:1px solid #f6c49b;border-radius:8px;overflow:hidden}' +
+      '.assin{margin-top:44px;display:flex;justify-content:space-between}.assin div{width:45%;text-align:center;border-top:1.5px solid #E76B1F;padding-top:6px;font-size:9.5px;color:#c2560e}' +
+      '.rodape{margin-top:26px;border-top:1px solid #f6c49b;padding-top:7px;font-size:8.5px;color:#c2560e;text-align:center}' +
+      '@media print{.no-print{display:none}}</style></head><body>' +
+      '<div class="topo"><h1>' + esc(cli.nome) + '</h1>' +
+      '<div>' + esc(cli.endereco || '') + (cli.bairro ? ' — ' + esc(cli.bairro) : '') + (cli.cnpj ? ' · CNPJ ' + esc(cli.cnpj) : '') + '</div>' +
+      '<div>Ficha de Evento Adverso Pós-Vacinação — RDC 197/2017</div></div>' +
+      '<h2>✦ NOTIFICAÇÃO DE EVENTO ADVERSO PÓS-VACINAÇÃO (EAPV) ✦</h2>' +
+      '<table>' +
+      linha('Registro nº', 'EAPV-' + r.id) +
+      linha('Paciente', r.paciente_nome + (r.paciente_cpf ? ' — CPF ' + r.paciente_cpf : '')) +
+      linha('Data do evento', _dataBR(r.data_evento) + (r.hora_evento ? ' às ' + r.hora_evento : '')) +
+      linha('Início dos sintomas', r.inicio_sintomas ? _dataBR(r.inicio_sintomas) : '') +
+      linha('Vacina', r.vacina_nome) +
+      linha('Lote / Fabricante', [r.lote, r.fabricante].filter(Boolean).join(' · ')) +
+      linha('Dose', r.dose) +
+      linha('Data da aplicação', r.data_aplicacao ? _dataBR(r.data_aplicacao) : '') +
+      linha('Gravidade', r.gravidade + (r.grave_categoria ? ' — ' + r.grave_categoria : '')) +
+      linha('Sinais e sintomas', r.sintomas) +
+      linha('Conduta adotada', r.conduta) +
+      linha('Encaminhamento', r.encaminhamento) +
+      linha('Desfecho', r.desfecho) +
+      linha('ANVISA / VigiMed', r.notificado_anvisa ? 'Notificado' + (r.protocolo_vigimed ? ' — ' + r.protocolo_vigimed : '') : 'Pendente') +
+      linha('PNI / Ministério', r.notificado_pni ? 'Notificado' + (r.protocolo_pni ? ' — ' + r.protocolo_pni : '') : 'Pendente') +
+      linha('Responsável', r.responsavel) +
+      linha('Observações', r.observacoes) +
+      '</table>' +
+      '<div class="assin"><div>' + esc(r.responsavel || '') + '<br>Responsável pelo registro</div><div>Responsável Técnico<br>Assinatura e carimbo</div></div>' +
+      '<div class="rodape">Documento gerado pelo Previmune · RDC 197/2017, Art. 15, IV a VI</div>' +
+      '<div class="no-print" style="text-align:center;margin-top:18px"><button onclick="window.print()" style="background:#E76B1F;color:#fff;border:none;padding:10px 28px;border-radius:6px;font-size:1rem;cursor:pointer">🖨️ Imprimir / Salvar PDF</button></div>' +
+      '</body></html>';
+    const win = window.open('', '_blank');
+    if (!win) { alert('Permita pop-ups para imprimir a ficha.'); return; }
+    win.document.open(); win.document.write(html); win.document.close();
+  }
+
+  // ============ FIM EAPV ============
+
+  // ================= COMPROVANTE DE COMPARECIMENTO (v8) =================
+  // Dados da clínica que saem no documento. Edite aqui se mudar de endereço/CNPJ.
+  const DADOS_CLINICA_COMPROVANTE = {
+    nome: 'ACM Medicina Integrativa',
+    endereco: 'Av. Gov. Roberto Silveira, 445',
+    bairro: 'Costa Azul',
+    cnpj: '57.825.255/0001-00',
+    telefone: ''
+  };
+
+  let _compComparecimento = null;
+
+  function _hhmmAgora(offsetMin) {
+    const d = new Date(Date.now() + (offsetMin || 0) * 60000);
+    return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+  }
+
+  function _somarMinutos(hhmm, min) {
+    if (!hhmm || hhmm.indexOf(':') < 0) return '';
+    const [h, m] = hhmm.split(':').map(Number);
+    const total = (h * 60 + m + min) % (24 * 60);
+    return String(Math.floor(total / 60)).padStart(2, '0') + ':' + String(total % 60).padStart(2, '0');
+  }
+
+  function _dataBR(iso) {
+    if (!iso) return '—';
+    const p = String(iso).slice(0, 10).split('-');
+    return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : String(iso);
+  }
+
+  function _validadeDoLote(a) {
+    if (a.validade) return _dataBR(a.validade);
+    if (a.validade_display) return a.validade_display;
+    const v = (vacinas || []).find(x => x.lote && a.lote && String(x.lote).trim() === String(a.lote).trim());
+    return v && v.validade ? _dataBR(v.validade) : '—';
+  }
+
+  function abrirComprovanteComparecimento(id) {
+    const a = (aplicacoes || []).find(x => Number(x.id) === Number(id));
+    if (!a) { toast('Aplicação não encontrada.', 'warning'); return; }
+    _compComparecimento = a;
+    const p = findPaciente(a.paciente_id);
+
+    if (!document.getElementById('modal-comp-comparecimento')) {
+      const el = document.createElement('div');
+      el.id = 'modal-comp-comparecimento';
+      el.className = 'modal-backdrop';
+      el.innerHTML =
+        '<div class="modal" style="max-width:560px">' +
+          '<div class="modal-header">' +
+            '<div class="modal-title">📋 Comprovante de Comparecimento</div>' +
+            '<button class="modal-close" onclick="fecharComprovanteComparecimento()">✕</button>' +
+          '</div>' +
+          '<div class="modal-body">' +
+            '<div id="cc-resumo" style="background:var(--gray-50);border:1px solid var(--gray-200);border-radius:10px;padding:12px 14px;font-size:0.85rem;line-height:1.7;margin-bottom:14px"></div>' +
+            '<div class="grid-2">' +
+              '<div class="form-group"><label class="form-label">Hora de entrada *</label>' +
+                '<input class="form-control" id="cc-entrada" type="time" onchange="document.getElementById(\'cc-saida\').value=_somarMinutos(this.value,20)"></div>' +
+              '<div class="form-group"><label class="form-label">Hora de saída *</label>' +
+                '<input class="form-control" id="cc-saida" type="time"></div>' +
+            '</div>' +
+            '<div class="form-group"><label class="form-label">Aplicador(a) responsável</label>' +
+              '<input class="form-control" id="cc-aplicador"></div>' +
+            '<div class="form-group"><label class="form-label">Local de atendimento</label>' +
+              '<input class="form-control" id="cc-local"></div>' +
+            '<div style="font-size:0.75rem;color:var(--gray-500);line-height:1.6">A saída é sugerida 20 minutos após a entrada. Ajuste se o paciente permaneceu outro tempo.</div>' +
+          '</div>' +
+          '<div class="modal-footer">' +
+            '<button class="btn btn-ghost" onclick="fecharComprovanteComparecimento()">Cancelar</button>' +
+            '<button class="btn btn-primary" onclick="gerarComprovanteComparecimento()">🖨️ Gerar comprovante</button>' +
+          '</div>' +
+        '</div>';
+      document.body.appendChild(el);
+    }
+
+    const entrada = _hhmmAgora(-20);
+    document.getElementById('cc-entrada').value = entrada;
+    document.getElementById('cc-saida').value = _somarMinutos(entrada, 20);
+    document.getElementById('cc-aplicador').value = a.profissional_nome || a.aplicador || '';
+    document.getElementById('cc-local').value =
+      DADOS_CLINICA_COMPROVANTE.nome + ' — ' + DADOS_CLINICA_COMPROVANTE.bairro;
+
+    document.getElementById('cc-resumo').innerHTML =
+      '<div><strong>' + esc(p ? p.nome : '—') + '</strong>' + (p && p.cpf ? ' · CPF ' + esc(p.cpf) : '') + '</div>' +
+      '<div style="color:var(--gray-600)">' + esc(a.vacina_text || a.vacina || '—') +
+        ' · Lote ' + esc(a.lote || '—') + ' · ' + esc(a.dose || '—') +
+        ' · ' + _dataBR(a.data_aplicacao) + '</div>';
+
+    document.getElementById('modal-comp-comparecimento').classList.add('open');
+  }
+
+  function fecharComprovanteComparecimento() {
+    const el = document.getElementById('modal-comp-comparecimento');
+    if (el) el.classList.remove('open');
+  }
+
+  function _fabricanteDoLote(lote) {
+    if (!lote) return '—';
+    const v = (vacinas || []).find(x => String(x.lote || '').toLowerCase() === String(lote).toLowerCase());
+    return (v && (v.fabricante || v.fabricante_pni)) || '—';
+  }
+  function _proximaDose(a) {
+    if (!a) return '—';
+    const direto = a.proxima_dose || a.proximo_reforco || a.reforco;
+    if (direto) return String(direto);
+    const v = (vacinas || []).find(x => String(x.lote || '').toLowerCase() === String(a.lote || '').toLowerCase());
+    return (v && (v.proxima_dose || v.reforco)) ? String(v.proxima_dose || v.reforco) : '—';
+  }
+
+  function gerarComprovanteComparecimento() {
+    const a = _compComparecimento;
+    if (!a) return;
+    const entrada = document.getElementById('cc-entrada').value;
+    const saida = document.getElementById('cc-saida').value;
+    if (!entrada || !saida) { toast('Informe a hora de entrada e a de saída.', 'warning'); return; }
+
+    const [he, me] = entrada.split(':').map(Number);
+    const [hs, ms] = saida.split(':').map(Number);
+    let minutos = (hs * 60 + ms) - (he * 60 + me);
+    if (minutos < 0) minutos += 24 * 60;
+
+    const p = findPaciente(a.paciente_id);
+    const aplicador = document.getElementById('cc-aplicador').value.trim() || '—';
+    const local = document.getElementById('cc-local').value.trim() || DADOS_CLINICA_COMPROVANTE.nome;
+    const data = _dataBR(a.data_aplicacao);
+    const numero = 'CC-' + String(a.data_aplicacao || '').replace(/-/g, '') + '-' + entrada.replace(':', '');
+    const emitido = new Date().toLocaleDateString('pt-BR');
+
+    const cli = DADOS_CLINICA_COMPROVANTE;
+    const html =
+      '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">' +
+      '<title>Comprovante de Comparecimento — ' + esc(p ? p.nome : '') + '</title>' +
+      '<style>' +
+      '@page{size:A4;margin:0}' +
+      '*{box-sizing:border-box;margin:0;padding:0}' +
+      'body{font-family:"Segoe UI",Arial,sans-serif;color:#2b2b2b;background:#fff;width:210mm;min-height:297mm;padding:14mm 16mm 12mm;font-size:11.5px}' +
+      '.topo{display:flex;justify-content:space-between;align-items:flex-start;background:#E76B1F;color:#fff;padding:13px 16px;border-radius:10px}' +
+      '.clinica{font-size:19px;font-weight:800;color:#fff;letter-spacing:.3px}' +
+      '.sistema{font-size:10px;color:#FFE3CE;margin-top:2px}' +
+      '.endereco{font-size:9.5px;color:#FFE3CE;margin-top:6px;line-height:1.5}' +
+      '.emitido{text-align:right;font-size:9.5px;color:#FFE3CE;line-height:1.6}.emitido strong{color:#fff}' +
+      '.titulo-doc{text-align:center;margin:14px 0 16px;font-size:13.5px;font-weight:800;letter-spacing:2px;color:#fff;background:#E76B1F;padding:9px;border-radius:8px}' +
+      '.bloco{border:1.5px solid #F6C49B;border-radius:8px;margin-bottom:12px;overflow:hidden}' +
+      '.bloco-head{background:#FDEDE0;padding:7px 12px;font-size:10px;font-weight:800;letter-spacing:1.2px;color:#C2560E;border-bottom:1px solid #F6C49B}' +
+      '.bloco-body{padding:10px 12px 12px}' +
+      '.grade{display:flex;flex-wrap:wrap;gap:0}' +
+      '.campo{width:33.33%;padding:5px 0}.campo.metade{width:50%}.campo.inteiro{width:100%}' +
+      '.campo .rot{font-size:8.5px;letter-spacing:.8px;color:#C2560E;font-weight:700;text-transform:uppercase}' +
+      '.campo .val{font-size:11.5px;color:#7A3A0C;margin-top:2px}.campo .val.destaque{color:#E76B1F;font-weight:800}' +
+      '.texto{font-size:11px;line-height:1.75;color:#7A3A0C;text-align:justify;background:#FFF7F2;border-left:4px solid #E76B1F;padding:11px 13px;border-radius:0 6px 6px 0}' +
+      '.assinaturas{display:flex;justify-content:space-between;margin:96px 0 0}.assinatura{width:45%;text-align:center}' +
+      '.assinatura .nome{font-size:10.5px;font-weight:700;color:#7A3A0C;margin-bottom:1px}' +
+      '.assinatura .linha{border-top:1.5px solid #E76B1F;padding-top:6px;font-size:9.5px;color:#C2560E}' +
+      '.rodape{margin-top:118px;border-top:1px solid #F6C49B;padding-top:8px;font-size:8.5px;color:#C2560E;text-align:center;line-height:1.6}' +
+      '@media print{.no-print{display:none!important}}' +
+      '</style></head><body>' +
+
+      '<div class="topo"><div>' +
+        '<div class="clinica">' + esc(cli.nome) + '</div>' +
+        '<div class="sistema">Sistema Previmune — Controle de Vacinação</div>' +
+        '<div class="endereco">' + esc(cli.endereco) + '<br>' + esc(cli.bairro) +
+          (cli.cnpj ? '<br>CNPJ: ' + esc(cli.cnpj) : '') +
+          (cli.telefone ? ' · Tel: ' + esc(cli.telefone) : '') + '</div>' +
+      '</div><div class="emitido">' +
+        'Emitido em: <strong>' + emitido + '</strong><br>Documento nº: ' + esc(numero) +
+      '</div></div>' +
+
+      '<div class="titulo-doc">✦ COMPROVANTE DE COMPARECIMENTO ✦</div>' +
+
+      '<div class="bloco"><div class="bloco-head">DADOS DO PACIENTE</div><div class="bloco-body"><div class="grade">' +
+        '<div class="campo metade"><div class="rot">Nome</div><div class="val"><strong>' + esc(p ? p.nome : '—') + '</strong></div></div>' +
+        '<div class="campo metade"><div class="rot">CPF</div><div class="val">' + esc(p && p.cpf ? p.cpf : '—') + '</div></div>' +
+        '<div class="campo metade"><div class="rot">CNS</div><div class="val">' + esc(p && p.cns ? p.cns : '—') + '</div></div>' +
+        '<div class="campo metade"><div class="rot">Local de atendimento</div><div class="val">' + esc(local) + '</div></div>' +
+        '<div class="campo metade"><div class="rot">Data do comparecimento</div><div class="val"><strong>' + data + '</strong></div></div>' +
+        '<div class="campo metade"><div class="rot">Horário</div><div class="val"><strong>' + entrada + ' às ' + saida + '</strong></div></div>' +
+        '<div class="campo metade"><div class="rot">Tempo de permanência</div><div class="val">' + minutos + ' minutos</div></div>' +
+      '</div></div></div>' +
+
+      '<div class="bloco"><div class="bloco-head">PROCEDIMENTO REALIZADO</div><div class="bloco-body"><div class="grade">' +
+        '<div class="campo metade"><div class="rot">Vacina</div><div class="val destaque">' + esc(a.vacina_text || a.vacina || '—') + '</div></div>' +
+        '<div class="campo metade"><div class="rot">Dose</div><div class="val">' + esc(a.dose || '—') + '</div></div>' +
+        '<div class="campo metade"><div class="rot">Lote</div><div class="val">' + esc(a.lote || '—') + '</div></div>' +
+        '<div class="campo metade"><div class="rot">Validade do lote</div><div class="val">' + _validadeDoLote(a) + '</div></div>' +
+        '<div class="campo metade"><div class="rot">Aplicador(a)</div><div class="val">' + esc(aplicador) + '</div></div>' +
+        '<div class="campo metade"><div class="rot">Data de nascimento</div><div class="val">' + _dataBR(a.paciente_nascimento || (p && (p.data_nascimento || p.nascimento)) || '') + '</div></div>' +
+        '<div class="campo metade"><div class="rot">Fabricante</div><div class="val">' + esc(a.fabricante || _fabricanteDoLote(a.lote)) + '</div></div>' +
+        '<div class="campo metade"><div class="rot">Próxima dose</div><div class="val">' + esc(_proximaDose(a)) + '</div></div>' +
+        '<div class="campo metade"><div class="rot">Local de aplicação</div><div class="val">' + esc(a.local_aplicacao || '—') + '</div></div>' +
+      '</div></div></div>' +
+
+      '<div class="texto">Declaramos para os devidos fins que o(a) paciente <strong>' + esc(p ? p.nome : '—') + '</strong>' +
+        (p && p.cpf ? ', portador(a) do CPF <strong>' + esc(p.cpf) + '</strong>' : '') +
+        (p && p.cns ? ' e CNS <strong>' + esc(p.cns) + '</strong>' : '') +
+        ', compareceu a esta unidade no dia <strong>' + data + '</strong>, das <strong>' + entrada + ' às ' + saida + '</strong>, ' +
+        'para atendimento referente à aplicação da <strong>' + esc(a.vacina_text || a.vacina || '—') + '</strong>' +
+        ', lote <strong>' + esc(a.lote || '—') + '</strong>, com validade <strong>' + _validadeDoLote(a) + '</strong>, ' +
+        'sob responsabilidade do(a) aplicador(a) <strong>' + esc(aplicador) + '</strong>.</div>' +
+
+      '<div class="assinaturas">' +
+        '<div class="assinatura"><div class="nome">' + esc(aplicador) + '</div><div class="linha">Assinatura do(a) Aplicador(a)</div></div>' +
+        '<div class="assinatura"><div class="nome">' + esc(p ? p.nome : '—') + '</div><div class="linha">Assinatura do Paciente / Responsável</div></div>' +
+      '</div>' +
+
+      '<div class="rodape">' + esc(cli.nome) + ' | ' + esc(cli.endereco) + ' — ' + esc(cli.bairro) +
+        (cli.cnpj ? ' | CNPJ: ' + esc(cli.cnpj) : '') + '<br>Documento gerado automaticamente pelo Previmune</div>' +
+
+      '<div class="no-print" style="text-align:center;margin-top:16px">' +
+        '<button onclick="window.print()" style="background:#E76B1F;color:#fff;border:none;padding:10px 28px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700">🖨️ Imprimir / Salvar PDF</button>' +
+      '</div>' +
+      '</body></html>';
+
+    const win = window.open('', '_blank');
+    if (!win) { toast('Permita pop-ups para gerar o comprovante.', 'warning'); return; }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+    fecharComprovanteComparecimento();
+    toast('Comprovante gerado. Use Imprimir / Salvar PDF.', 'success');
+  }
+  // =============== FIM COMPROVANTE DE COMPARECIMENTO ===============
+
   function comprovanteCasa(id) {
     try {
       // Criar modal dinamicamente se não existir no DOM
@@ -12232,6 +13258,197 @@ console.log('Previmune v2805-1152 carregado');
   <div id="pdf-orc-conteudo" style="font-family:'Inter',sans-serif;max-width:680px;margin:0 auto;padding:40px 36px;color:#18181b"></div>
 </div>
 
+
+<!-- ===== MODAL: REGISTRAR / EDITAR EAPV ===== -->
+<div class="modal-backdrop" id="modal-eapv" style="display:none">
+  <div class="modal-box" style="max-width:820px;max-height:92vh;overflow-y:auto">
+    <div class="modal-head">
+      <div class="modal-title" id="eapv-modal-titulo">⚠️ Registrar Evento Adverso</div>
+      <button class="modal-close" onclick="fecharModalEAPV()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Aplicação relacionada</label>
+        <select class="form-control" id="eapv-aplicacao" onchange="preencherEAPVPorAplicacao()">
+          <option value="">Sem vínculo com aplicação registrada</option>
+        </select>
+        <div class="form-hint">Selecione para preencher vacina, lote, dose e data automaticamente</div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Paciente <span class="req">*</span></label>
+          <input class="form-control" id="eapv-paciente" placeholder="Nome do paciente" list="lista-pacientes-eapv">
+          <datalist id="lista-pacientes-eapv"></datalist>
+        </div>
+        <div class="form-group">
+          <label class="form-label">CPF</label>
+          <input class="form-control" id="eapv-cpf" placeholder="000.000.000-00">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Vacina</label>
+          <input class="form-control" id="eapv-vacina" placeholder="Ex: VACINA RHOPHYLAC">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Lote</label>
+          <input class="form-control" id="eapv-lote" placeholder="Ex: P1008085636">
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Dose</label>
+          <input class="form-control" id="eapv-dose" placeholder="1ª Dose">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Data da aplicação</label>
+          <input class="form-control" id="eapv-data-aplicacao" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fabricante</label>
+          <input class="form-control" id="eapv-fabricante" placeholder="Ex: CSL Behring">
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label class="form-label">Data do evento <span class="req">*</span></label>
+          <input class="form-control" id="eapv-data" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Hora do evento</label>
+          <input class="form-control" id="eapv-hora" type="time">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Início dos sintomas</label>
+          <input class="form-control" id="eapv-inicio" type="date">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Gravidade <span class="req">*</span></label>
+          <select class="form-control" id="eapv-gravidade" onchange="atualizarCamposGravidade()">
+            <option value="Leve">Leve</option>
+            <option value="Moderado">Moderado</option>
+            <option value="Grave">Grave</option>
+          </select>
+        </div>
+        <div class="form-group" id="eapv-grupo-categoria" style="display:none">
+          <label class="form-label">Classificação da gravidade</label>
+          <select class="form-control" id="eapv-categoria">
+            <option value="">Selecione...</option>
+            <option value="Risco de vida">Risco de vida</option>
+            <option value="Hospitalização">Hospitalização</option>
+            <option value="Incapacidade">Incapacidade permanente</option>
+            <option value="Anomalia congênita">Anomalia congênita</option>
+            <option value="Óbito">Óbito</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Sinais e sintomas <span class="req">*</span></label>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addSintomaEAPV('Febre')">+ Febre</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addSintomaEAPV('Dor local')">+ Dor local</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addSintomaEAPV('Edema')">+ Edema</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addSintomaEAPV('Vermelhidão')">+ Vermelhidão</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addSintomaEAPV('Cefaleia')">+ Cefaleia</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addSintomaEAPV('Mialgia')">+ Mialgia</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addSintomaEAPV('Síncope')">+ Síncope</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addSintomaEAPV('Anafilaxia')">+ Anafilaxia</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="addSintomaEAPV('Convulsão')">+ Convulsão</button>
+        </div>
+        <textarea class="form-control" id="eapv-sintomas" rows="3" placeholder="Descreva o que o paciente apresentou e quando"></textarea>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Conduta adotada</label>
+          <textarea class="form-control" id="eapv-conduta" rows="2" placeholder="Ex: observação por 60 min, antitérmico, hidratação"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Encaminhamento</label>
+          <textarea class="form-control" id="eapv-encaminhamento" rows="2" placeholder="Ex: encaminhado ao Pronto-Socorro"></textarea>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label">Desfecho</label>
+          <select class="form-control" id="eapv-desfecho">
+            <option value="">Não informado</option>
+            <option value="Em observação">Em observação</option>
+            <option value="Em tratamento">Em tratamento</option>
+            <option value="Recuperado">Recuperado</option>
+            <option value="Recuperado com sequela">Recuperado com sequela</option>
+            <option value="Óbito">Óbito</option>
+            <option value="Desconhecido">Desconhecido</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Responsável pelo registro</label>
+          <select class="form-control" id="eapv-responsavel">
+            <option value="">Selecione...</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="vf-bloco" style="border:1px solid #f0e6dc;border-radius:8px;padding:12px;margin-top:4px">
+        <div style="font-size:0.8rem;font-weight:800;color:#8a5a2b;letter-spacing:.8px;margin-bottom:10px">NOTIFICAÇÕES EXIGIDAS (RDC 197, Art. 15, IV e V)</div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">ANVISA / VigiMed</label>
+            <select class="form-control" id="eapv-anvisa" onchange="atualizarCamposNotificacao()">
+              <option value="nao">Não notificado</option>
+              <option value="sim">Notificado</option>
+            </select>
+          </div>
+          <div class="form-group" id="eapv-grupo-proto-anvisa" style="display:none">
+            <label class="form-label">Protocolo VigiMed</label>
+            <input class="form-control" id="eapv-proto-anvisa" placeholder="Nº do protocolo">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label class="form-label">PNI / Ministério da Saúde</label>
+            <select class="form-control" id="eapv-pni" onchange="atualizarCamposNotificacao()">
+              <option value="nao">Não notificado</option>
+              <option value="sim">Notificado</option>
+            </select>
+          </div>
+          <div class="form-group" id="eapv-grupo-proto-pni" style="display:none">
+            <label class="form-label">Protocolo PNI</label>
+            <input class="form-control" id="eapv-proto-pni" placeholder="Nº do protocolo">
+          </div>
+        </div>
+        <div class="grid-2" id="eapv-grupo-datas-notif" style="display:none">
+          <div class="form-group">
+            <label class="form-label">Data notificação ANVISA</label>
+            <input class="form-control" id="eapv-data-anvisa" type="date">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Data notificação PNI</label>
+            <input class="form-control" id="eapv-data-pni" type="date">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-top:12px">
+        <label class="form-label">Observações / investigação</label>
+        <textarea class="form-control" id="eapv-obs" rows="2" placeholder="Causa provável, investigação do incidente, falhas identificadas (Art. 15, VI)"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" onclick="fecharModalEAPV()">Cancelar</button>
+      <button class="btn btn-primary" onclick="salvarEAPV()">💾 Salvar EAPV</button>
+    </div>
+  </div>
+</div>
 
 </body>
 </html>
