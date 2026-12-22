@@ -1210,6 +1210,9 @@
         <button class="nav-item" onclick="navTo('guia-vacinal')">
           <span class="icon">📖</span> Guia Vacinal
         </button>
+        <button class="nav-item" onclick="navTo('prontuario')">
+          <span class="icon">📋</span> Prontuário
+        </button>
         <button class="nav-item" onclick="navTo('eapv')">
           <span class="icon">⚠️</span> EAPV
           <span class="badge-count" id="nav-count-eapv">—</span>
@@ -3088,6 +3091,28 @@
       </div>
     </div>
 
+    <!-- ===== PAGE: PRONTUÁRIO ÚNICO ===== -->
+    <div id="page-prontuario" class="page">
+      <div class="card" style="margin-bottom:18px">
+        <div class="card-header">
+          <div>
+            <div class="card-title">📋 Prontuário do Paciente</div>
+            <div class="card-subtitle">Histórico único e completo — RDC 197/2017, Art. 15, II</div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;position:relative">
+            <div style="position:relative">
+              <input class="form-control" id="prontuario-busca" placeholder="🔍 Buscar paciente por nome ou CPF..." style="min-width:300px" oninput="buscarPacienteProntuario(this.value)" autocomplete="off">
+              <div id="prontuario-lista" style="display:none;position:absolute;z-index:9999;top:100%;left:0;right:0;background:#fff;border:1px solid #e4e4e7;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.12);max-height:280px;overflow-y:auto;margin-top:4px"></div>
+            </div>
+            <button class="btn btn-ghost" onclick="imprimirProntuario()">🖨️ Imprimir</button>
+          </div>
+        </div>
+      </div>
+      <div id="prontuario-conteudo">
+        <div class="card"><div class="card-body"><div class="empty-state"><div class="empty-icon">📋</div><p>Busque um paciente para abrir o prontuário</p></div></div></div>
+      </div>
+    </div>
+
     <!-- ===== PAGE: EAPV / FARMACOVIGILÂNCIA ===== -->
     <div id="page-eapv" class="page">
       <div class="card" style="margin-bottom:18px">
@@ -4729,6 +4754,7 @@ console.log('Previmune v2805-1152 carregado');
     'descartes':       { id: 'page-descartes',         title: '🗑️ Descarte de Vacinas' },
     'temperatura':     { id: 'page-temperatura',       title: '🌡️ Controle de Temperatura' },
     'eapv':            { id: 'page-eapv',              title: '⚠️ Eventos Adversos (EAPV)' },
+    'prontuario':      { id: 'page-prontuario',       title: '📋 Prontuário do Paciente' },
     'relatorios':      { id: 'page-relatorios',       title: '📊 Relatórios' },
     'agendamentos':    { id: 'page-agendamentos',    title: '📅 Agendamentos' },
     'orcamentos':      { id: 'page-orcamentos',       title: '📄 Orçamentos' },
@@ -4859,7 +4885,7 @@ console.log('Previmune v2805-1152 carregado');
         <td>
           <div class="actions">
             <button class="btn btn-ghost btn-sm" onclick="abrirHistorico(${p.id})">📋 Histórico</button>
-            <button class="btn btn-ghost btn-sm" onclick="editarPaciente(${p.id})">✏️</button>
+            <button class="btn btn-ghost btn-sm" onclick="abrirProntuario(${p.id})" title="Prontuário" style="color:#15803d;border-color:#bbf7d0">📋</button> <button class="btn btn-ghost btn-sm" onclick="editarPaciente(${p.id})">✏️</button>
             <button class="btn btn-danger btn-sm" onclick="excluirPaciente(${p.id})">🗑️</button>
           </div>
         </td>
@@ -4939,7 +4965,8 @@ console.log('Previmune v2805-1152 carregado');
     if (!nome || !cpf) { toast('Preencha ao menos nome e CPF.', 'warning'); return; }
     const btn = document.getElementById('btn-salvar-paciente');
     btn.disabled = true;
-    const payload = { nome, cpf, nascimento: nascimento||null, telefone, endereco,
+    const email = (document.getElementById('email')?.value || '').trim() || null;
+    const payload = { nome, cpf, nascimento: nascimento||null, telefone, endereco, email,
       cns, sexo, nome_mae, resp_nome, resp_cpf, resp_parentesco };
     try {
       if (id) {
@@ -5618,7 +5645,22 @@ console.log('Previmune v2805-1152 carregado');
     }
     const btn = document.getElementById('btn-salvar-prof');
     if (btn) btn.disabled = true;
-    const payload = { nome, cpf, cns, cbo, cnes, cargo, conselho, status };
+    const funcao_equipe = (document.getElementById('prof-funcao')?.value || '').trim();
+    const enfResp = document.getElementById('prof-enf-responsavel')?.value || '';
+    const rt_inicio = document.getElementById('prof-rt-inicio')?.value || null;
+    const rt_fim = document.getElementById('prof-rt-fim')?.value || null;
+    if (funcao_equipe === 'Técnico(a) de Enfermagem' && !enfResp) {
+      toast('Técnico de Enfermagem precisa de enfermeiro responsável (COFEN).', 'warning');
+      return;
+    }
+    if (funcao_equipe.indexOf('RT') === 0 && !rt_inicio) {
+      toast('Informe a data de designação do Responsável Técnico.', 'warning');
+      return;
+    }
+    const payload = { nome, cpf, cns, cbo, cnes, cargo, conselho, status,
+      funcao_equipe: funcao_equipe || null,
+      enfermeiro_responsavel_id: enfResp ? Number(enfResp) : null,
+      rt_inicio: rt_inicio, rt_fim: rt_fim };
     try {
       if (id) {
         const { error } = await db.from('profissionais').update(payload).match({ id: Number(id) });
@@ -6726,6 +6768,86 @@ console.log('Previmune v2805-1152 carregado');
 
 
 
+
+
+  function garantirCampoEmailPaciente() {
+    if (document.getElementById('email')) return;
+    const tel = document.getElementById('telefone');
+    if (!tel) return;
+    const grupo = tel.closest('.form-group') || tel.parentElement;
+    const div = document.createElement('div');
+    div.className = 'form-group';
+    div.innerHTML = '<label class="form-label">E-mail</label><input class="form-control" id="email" type="email" placeholder="nome@email.com" autocomplete="off">';
+    grupo.parentNode.insertBefore(div, grupo);
+  }
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(garantirCampoEmailPaciente, 300); });
+
+  // ===== EQUIPE: FUNÇÃO, RT E ENFERMEIRO RESPONSÁVEL (RDC 197 Art. 7 + COFEN) =====
+  function enfermeirosDisponiveis() {
+    return (typeof profissionais !== 'undefined' ? profissionais : [])
+      .filter(p => {
+        const f = String(p.funcao_equipe || '').toLowerCase();
+        const cg = String(p.cargo || '').toLowerCase();
+        return f.includes('enfermeir') || cg.includes('enfermeir');
+      });
+  }
+
+  function garantirCamposEquipeProf() {
+    if (document.getElementById('prof-funcao')) { atualizarSelectEnfermeiro(); return; }
+    const conselho = document.getElementById('prof-conselho');
+    if (!conselho) return;
+    const grupo = conselho.closest('.form-group');
+    if (!grupo) return;
+    const wrap = document.createElement('div');
+    wrap.id = 'prof-equipe-wrap';
+    wrap.innerHTML =
+      '<div class="form-group">' +
+        '<label class="form-label">Função na equipe</label>' +
+        '<select class="form-control" id="prof-funcao" onchange="atualizarSelectEnfermeiro()">' +
+          '<option value="">Não definida</option>' +
+          '<option>Aplicador(a)</option>' +
+          '<option>Técnico(a) de Enfermagem</option>' +
+          '<option>Enfermeiro(a)</option>' +
+          '<option>RT Médico</option>' +
+          '<option>RT Enfermagem</option>' +
+        '</select>' +
+        '<div style="font-size:.72rem;color:#888;margin-top:3px">RT = Responsável Técnico designado (RDC 197, Art. 7)</div>' +
+      '</div>' +
+      '<div class="form-group" id="prof-enf-resp-grupo" style="display:none">' +
+        '<label class="form-label">Enfermeiro(a) responsável</label>' +
+        '<select class="form-control" id="prof-enf-responsavel"><option value="">Selecione...</option></select>' +
+        '<div style="font-size:.72rem;color:#888;margin-top:3px">Todo técnico de enfermagem precisa de enfermeiro responsável (COFEN)</div>' +
+      '</div>' +
+      '<div class="form-group" id="prof-rt-grupo" style="display:none">' +
+        '<label class="form-label">Designação do RT</label>' +
+        '<div style="display:flex;gap:8px">' +
+          '<input class="form-control" id="prof-rt-inicio" type="date" title="Início da designação">' +
+          '<input class="form-control" id="prof-rt-fim" type="date" title="Fim da designação (opcional)">' +
+        '</div>' +
+      '</div>';
+    grupo.parentNode.insertBefore(wrap, grupo.nextSibling);
+    atualizarSelectEnfermeiro();
+  }
+
+  function atualizarSelectEnfermeiro() {
+    const sel = document.getElementById('prof-funcao');
+    const grupoEnf = document.getElementById('prof-enf-resp-grupo');
+    const grupoRt = document.getElementById('prof-rt-grupo');
+    const selEnf = document.getElementById('prof-enf-responsavel');
+    if (!sel || !selEnf) return;
+    const precisaEnf = sel.value === 'Técnico(a) de Enfermagem';
+    const ehRt = sel.value.indexOf('RT') === 0;
+    if (grupoEnf) grupoEnf.style.display = precisaEnf ? '' : 'none';
+    if (grupoRt) grupoRt.style.display = ehRt ? '' : 'none';
+    if (precisaEnf) {
+      const atual = selEnf.value;
+      selEnf.innerHTML = '<option value="">Selecione...</option>' +
+        enfermeirosDisponiveis().map(p => '<option value="' + p.id + '">' + esc(p.nome) + (p.conselho ? ' · ' + esc(p.conselho) : '') + '</option>').join('');
+      selEnf.value = atual;
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function(){ setTimeout(garantirCamposEquipeProf, 400); });
 
   // ===== AUTOCOMPLETE SEARCH-SELECT =====
   let dropdownAberto = null; // 'paciente' | 'vacina' | null
@@ -10372,6 +10494,198 @@ console.log('Previmune v2805-1152 carregado');
   document.addEventListener('DOMContentLoaded', function () {
     garantirCamposPrescricao();
     garantirCampoTipoEAPV();
+  });
+
+
+  // ===== PRONTUÁRIO ÚNICO DO PACIENTE (RDC 197, Art. 15, II) =====
+  let _prontuarioPacienteId = null;
+
+  function abrirProntuario(id) {
+    _prontuarioPacienteId = Number(id);
+    navTo('prontuario');
+    setTimeout(renderProntuario, 90);
+  }
+
+  function buscarPacienteProntuario(termo) {
+    const lista = document.getElementById('prontuario-lista');
+    if (!lista) return;
+    const t = (termo || '').toLowerCase().trim();
+    if (t.length < 2) { lista.style.display = 'none'; return; }
+    const achados = (pacientes || []).filter(p =>
+      String(p.nome || '').toLowerCase().includes(t) || String(p.cpf || '').includes(t)
+    ).slice(0, 10);
+    if (!achados.length) {
+      lista.innerHTML = '<div style="padding:10px 12px;font-size:.85rem;color:#888">Nenhum paciente encontrado</div>';
+    } else {
+      lista.innerHTML = achados.map(p =>
+        '<div style="padding:9px 12px;border-bottom:1px solid #f4f4f5;cursor:pointer;font-size:.87rem" ' +
+        'onclick="selecionarPacienteProntuario(' + p.id + ')" onmouseover="this.style.background=\'#fafafa\'" onmouseout="this.style.background=\'#fff\'">' +
+        '<strong>' + esc(p.nome || '') + '</strong>' +
+        '<span style="color:#a1a1aa;font-size:.78rem"> · ' + esc(p.cpf || 'sem CPF') + '</span></div>'
+      ).join('');
+    }
+    lista.style.display = 'block';
+  }
+
+  function selecionarPacienteProntuario(id) {
+    _prontuarioPacienteId = Number(id);
+    const p = findPaciente(id);
+    const inp = document.getElementById('prontuario-busca');
+    if (inp && p) inp.value = p.nome || '';
+    const lista = document.getElementById('prontuario-lista');
+    if (lista) lista.style.display = 'none';
+    renderProntuario();
+  }
+
+  function _idadePaciente(nasc) {
+    if (!nasc) return '';
+    const n = new Date(String(nasc).slice(0, 10) + 'T00:00:00');
+    if (isNaN(n.getTime())) return '';
+    const h = new Date();
+    let a = h.getFullYear() - n.getFullYear();
+    const m = h.getMonth() - n.getMonth();
+    if (m < 0 || (m === 0 && h.getDate() < n.getDate())) a--;
+    return a >= 0 ? ' · ' + a + ' ano' + (a === 1 ? '' : 's') : '';
+  }
+
+  function renderProntuario() {
+    const box = document.getElementById('prontuario-conteudo');
+    if (!box) return;
+    const p = findPaciente(_prontuarioPacienteId);
+    if (!p) {
+      box.innerHTML = '<div class="card"><div class="card-body"><div class="empty-state"><div class="empty-icon">📋</div><p>Busque um paciente para abrir o prontuário</p></div></div></div>';
+      return;
+    }
+
+    const meus = (aplicacoes || []).filter(a => Number(a.paciente_id) === Number(p.id))
+      .sort((a, b) => String(b.data_aplicacao || '').localeCompare(String(a.data_aplicacao || '')));
+    const meusEapv = (typeof eapvRegistros !== 'undefined' ? eapvRegistros : [])
+      .filter(r => Number(r.paciente_id) === Number(p.id) || (r.paciente_cpf && p.cpf && String(r.paciente_cpf) === String(p.cpf)))
+      .sort((a, b) => String(b.data_evento || '').localeCompare(String(a.data_evento || '')));
+    const meusLembretes = (typeof lembretes !== 'undefined' ? lembretes : [])
+      .filter(l => Number(l.paciente_id) === Number(p.id));
+
+    const campo = (rot, val) => val ? '<div><div style="font-size:.7rem;text-transform:uppercase;letter-spacing:.7px;color:#a1a1aa;font-weight:700">' + rot + '</div><div style="font-size:.92rem;color:#27272a;font-weight:600">' + esc(String(val)) + '</div></div>' : '';
+
+    let html = '<div class="card" style="margin-bottom:16px"><div class="card-body">' +
+      '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap">' +
+        '<div><div style="font-size:1.25rem;font-weight:800;color:#27272a">' + esc(p.nome || '') + '</div>' +
+        '<div style="font-size:.85rem;color:#71717a;margin-top:2px">CPF ' + esc(p.cpf || '—') + ' · CNS ' + esc(p.cns || '—') + '</div></div>' +
+        '<div style="display:flex;gap:10px;flex-wrap:wrap;text-align:right">' +
+          '<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:8px 14px"><div style="font-size:.68rem;color:#15803d;font-weight:800">APLICAÇÕES</div><div style="font-size:1.2rem;font-weight:800;color:#15803d">' + meus.length + '</div></div>' +
+          '<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:8px 14px"><div style="font-size:.68rem;color:#b91c1c;font-weight:800">EAPV</div><div style="font-size:1.2rem;font-weight:800;color:#b91c1c">' + meusEapv.length + '</div></div>' +
+        '</div>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid #f4f4f5">' +
+        campo('Nascimento', p.nascimento ? _dataBR(p.nascimento) + _idadePaciente(p.nascimento) : '') +
+        campo('Sexo', p.sexo) + campo('Telefone', p.telefone) + campo('E-mail', p.email) +
+        campo('Nome da mãe', p.nome_mae) + campo('Endereço', p.endereco) +
+      '</div></div></div>';
+
+    // Aplicações
+    html += '<div class="card" style="margin-bottom:16px"><div class="card-header"><div><div class="card-title">💉 Histórico de vacinação</div><div class="card-subtitle">' + meus.length + ' registro(s)</div></div></div>';
+    if (!meus.length) {
+      html += '<div class="card-body"><div class="empty-state"><div class="empty-icon">💉</div><p>Nenhuma vacina aplicada</p></div></div>';
+    } else {
+      html += '<div class="scroll-table"><table class="data-table"><thead><tr><th>Data</th><th>Vacina</th><th>Lote</th><th>Dose</th><th>Profissional</th><th>Prescrição</th><th>Ações</th></tr></thead><tbody>' +
+        meus.map(a => '<tr><td>' + _dataBR(a.data_aplicacao) + '</td>' +
+          '<td><strong>' + esc(a.vacina_text || a.vacina || '—') + '</strong></td>' +
+          '<td>' + esc(a.lote || '—') + '</td>' +
+          '<td>' + esc(a.dose || '—') + '</td>' +
+          '<td>' + esc(a.profissional_nome || a.profissional || '—') + '</td>' +
+          '<td style="font-size:.8rem;color:#71717a">' + (a.prescricao_medico ? esc(a.prescricao_medico) + (a.prescricao_crm ? ' · ' + esc(a.prescricao_crm) : '') : '—') + '</td>' +
+          '<td><div class="actions"><button class="btn btn-ghost btn-sm" onclick="abrirComprovanteComparecimento(' + a.id + ')" title="Comprovante">📋</button></div></td></tr>').join('') +
+        '</tbody></table></div>';
+    }
+    html += '</div>';
+
+    // EAPV
+    if (meusEapv.length) {
+      html += '<div class="card" style="margin-bottom:16px"><div class="card-header"><div><div class="card-title">⚠️ Eventos adversos</div><div class="card-subtitle">' + meusEapv.length + ' registro(s)</div></div></div>' +
+        '<div class="scroll-table"><table class="data-table"><thead><tr><th>Data</th><th>Vacina / Lote</th><th>Gravidade</th><th>Status</th></tr></thead><tbody>' +
+        meusEapv.map(r => '<tr><td>' + _dataBR(r.data_evento) + '</td><td>' + esc(r.vacina_nome || '—') + ' <span style="color:#a1a1aa;font-size:.78rem">' + esc(r.lote || '') + '</span></td>' +
+          '<td>' + esc(r.gravidade || '—') + '</td><td>' + esc(r.status || '—') + '</td></tr>').join('') +
+        '</tbody></table></div></div>';
+    }
+
+    // Lembretes
+    if (meusLembretes.length) {
+      html += '<div class="card"><div class="card-header"><div><div class="card-title">🔔 Próximas doses</div></div></div>' +
+        '<div class="scroll-table"><table class="data-table"><thead><tr><th>Data prevista</th><th>Vacina</th><th>Status</th></tr></thead><tbody>' +
+        meusLembretes.map(l => '<tr><td>' + _dataBR(l.data_prevista || l.data) + '</td><td>' + esc(l.vacina || '—') + '</td><td>' + esc(l.status || '—') + '</td></tr>').join('') +
+        '</tbody></table></div></div>';
+    }
+
+    box.innerHTML = html;
+  }
+
+  function imprimirProntuario() {
+    const p = findPaciente(_prontuarioPacienteId);
+    if (!p) { toast('Selecione um paciente primeiro.', 'warning'); return; }
+    const meus = (aplicacoes || []).filter(a => Number(a.paciente_id) === Number(p.id))
+      .sort((a, b) => String(a.data_aplicacao || '').localeCompare(String(b.data_aplicacao || '')));
+    const cli = (typeof DADOS_CLINICA_COMPROVANTE !== 'undefined') ? DADOS_CLINICA_COMPROVANTE : { nome: 'Serviço de Vacinação' };
+    const html = '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><title>Prontuário — ' + esc(p.nome || '') + '</title>' +
+      '<style>@page{size:A4;margin:14mm}body{font-family:"Segoe UI",Arial,sans-serif;color:#27272a}' +
+      '.topo{background:#E76B1F;color:#fff;padding:12px 14px;border-radius:10px;margin-bottom:14px}' +
+      '.topo h1{margin:0;font-size:17px}.topo div{font-size:9.5px;color:rgba(255,255,255,.92);margin-top:3px}' +
+      'h2{font-size:11px;letter-spacing:1.4px;color:#c2560e;border-bottom:1.5px solid #f6c49b;padding-bottom:4px;margin:16px 0 8px}' +
+      'table{width:100%;border-collapse:collapse;font-size:10px}th{background:#fdede0;color:#c2560e;text-align:left;padding:5px 7px;font-size:9px}' +
+      'td{padding:5px 7px;border-bottom:1px solid #f4f4f5;color:#3f3f46}' +
+      '.rodape{margin-top:20px;font-size:8.5px;color:#c2560e;text-align:center;border-top:1px solid #f6c49b;padding-top:6px}' +
+      '@media print{.no-print{display:none}}</style></head><body>' +
+      '<div class="topo"><h1>' + esc(cli.nome || '') + '</h1><div>Prontuário de vacinação — ' + new Date().toLocaleDateString('pt-BR') + '</div></div>' +
+      '<h2>IDENTIFICAÇÃO</h2>' +
+      '<table><tr><td style="width:110px;color:#71717a">Nome</td><td><strong>' + esc(p.nome || '') + '</strong></td></tr>' +
+      '<tr><td style="color:#71717a">CPF</td><td>' + esc(p.cpf || '—') + '</td></tr>' +
+      '<tr><td style="color:#71717a">CNS</td><td>' + esc(p.cns || '—') + '</td></tr>' +
+      '<tr><td style="color:#71717a">Nascimento</td><td>' + (p.nascimento ? _dataBR(p.nascimento) : '—') + '</td></tr>' +
+      '<tr><td style="color:#71717a">Telefone</td><td>' + esc(p.telefone || '—') + '</td></tr>' +
+      '<tr><td style="color:#71717a">E-mail</td><td>' + esc(p.email || '—') + '</td></tr>' +
+      '<tr><td style="color:#71717a">Endereço</td><td>' + esc(p.endereco || '—') + '</td></tr></table>' +
+      '<h2>VACINAS APLICADAS</h2>' +
+      '<table><thead><tr><th>Data</th><th>Vacina</th><th>Lote</th><th>Dose</th><th>Profissional</th><th>Prescrição</th></tr></thead><tbody>' +
+      (meus.length ? meus.map(a => '<tr><td>' + _dataBR(a.data_aplicacao) + '</td><td>' + esc(a.vacina_text || a.vacina || '') + '</td><td>' + esc(a.lote || '') + '</td><td>' + esc(a.dose || '') + '</td><td>' + esc(a.profissional_nome || a.profissional || '') + '</td><td>' + esc(a.prescricao_medico ? a.prescricao_medico + ' ' + (a.prescricao_crm || '') : '—') + '</td></tr>').join('') : '<tr><td colspan="6">Nenhuma vacina registrada</td></tr>') +
+      '</tbody></table>' +
+      '<div class="rodape">Documento gerado pelo Previmune · RDC 197/2017, Art. 15, II</div>' +
+      '<div class="no-print" style="text-align:center;margin-top:16px"><button onclick="window.print()" style="background:#E76B1F;color:#fff;border:none;padding:10px 28px;border-radius:6px;font-size:1rem;cursor:pointer">🖨️ Imprimir / Salvar PDF</button></div>' +
+      '</body></html>';
+    const win = window.open('', '_blank');
+    if (!win) { alert('Permita pop-ups para imprimir.'); return; }
+    win.document.open(); win.document.write(html); win.document.close();
+  }
+
+  // ===== LUPA EM LISTAS LONGAS =====
+  function lupaFiltrar(selectId, termo) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const t = (termo || '').toLowerCase().trim();
+    Array.from(sel.options).forEach((op, i) => {
+      if (i === 0) return;
+      const bate = !t || op.textContent.toLowerCase().includes(t);
+      op.hidden = !bate;
+      op.style.display = bate ? '' : 'none';
+    });
+  }
+
+  function adicionarLupa(selectId, placeholder) {
+    const sel = document.getElementById(selectId);
+    if (!sel || document.getElementById(selectId + '_lupa')) return;
+    const inp = document.createElement('input');
+    inp.className = 'form-control';
+    inp.id = selectId + '_lupa';
+    inp.placeholder = placeholder || '🔍 Digite para filtrar...';
+    inp.style.marginBottom = '6px';
+    inp.setAttribute('autocomplete', 'off');
+    inp.oninput = function () { lupaFiltrar(selectId, this.value); };
+    sel.parentNode.insertBefore(inp, sel);
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    setTimeout(function () {
+      adicionarLupa('eapv-aplicacao', '🔍 Buscar por paciente, vacina ou lote...');
+      adicionarLupa('lembrete_paciente_id', '🔍 Buscar paciente...');
+    }, 1200);
   });
 
   // ============ EAPV / FARMACOVIGILÂNCIA (RDC 197/2017, Art. 15) ============
